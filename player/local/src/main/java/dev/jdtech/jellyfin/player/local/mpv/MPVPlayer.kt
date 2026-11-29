@@ -567,25 +567,6 @@ private constructor(
         mpv.setPropertyString(trackType.type, id)
     }
 
-    /** The value for mpv's `vid` property that [trackSelectionParameters] asks for. */
-    private fun videoTrackSelection(): String {
-        if (
-            trackSelectionParameters.disabledTrackTypes.any {
-                MPVTrackType.fromMedia3TrackType(it) == MPVTrackType.VIDEO
-            }
-        ) {
-            return "no"
-        }
-        for ((key) in trackSelectionParameters.overrides) {
-            if (MPVTrackType.fromMedia3TrackType(key.type) == MPVTrackType.VIDEO) {
-                key.getFormat(0).id?.let {
-                    return it
-                }
-            }
-        }
-        return "auto"
-    }
-
     // Timeline wrapper
     private val timeline: Timeline =
         object : Timeline() {
@@ -1584,10 +1565,6 @@ private constructor(
                 mpv.attachSurface(holder.surface)
                 mpv.setOptionString("force-window", "yes")
                 mpv.setOptionString("vo", videoOutput)
-                // The detach deselected the video track (vid=no); select what the track selection
-                // parameters ask for again, or a re-attached surface (rotation, split-screen,
-                // return from Home) comes back with video off.
-                selectTrack(MPVTrackType.VIDEO, videoTrackSelection())
             }
 
             /**
@@ -1619,9 +1596,6 @@ private constructor(
              * @param holder The SurfaceHolder whose surface is being destroyed.
              */
             override fun surfaceDestroyed(holder: SurfaceHolder) {
-                // Deselect video before mpv loses the surface: a core rendering into a dying
-                // surface is what hangs the exit path.
-                selectTrack(MPVTrackType.VIDEO, "no")
                 mpv.setOptionString("vo", "null")
                 mpv.setOptionString("force-window", "no")
                 mpv.detachSurface()
