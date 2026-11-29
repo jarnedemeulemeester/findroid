@@ -154,6 +154,12 @@ private constructor(
         var hwDec: String = "mediacodec"
             private set
 
+        /**
+         * Whether configurations known to be broken on this device are replaced with working ones.
+         */
+        var applyDeviceWorkarounds: Boolean = true
+            private set
+
         fun setAudioAttributes(audioAttributes: AudioAttributes, handleAudioFocus: Boolean) =
             apply {
                 this.audioAttributes = audioAttributes
@@ -183,7 +189,20 @@ private constructor(
 
         fun setHwDec(hwDec: String) = apply { this.hwDec = hwDec }
 
-        fun build() = MPVPlayer(this)
+        fun setApplyDeviceWorkarounds(applyDeviceWorkarounds: Boolean) = apply {
+            this.applyDeviceWorkarounds = applyDeviceWorkarounds
+        }
+
+        fun build(): MPVPlayer {
+            if (applyDeviceWorkarounds) {
+                audioOutput = MPVDeviceWorkarounds.getWorkingAudioOutput(audioOutput)
+                val (workingVideoOutput, workingHwDec) =
+                    MPVDeviceWorkarounds.getWorkingVideoConfig(videoOutput, hwDec)
+                videoOutput = workingVideoOutput
+                hwDec = workingHwDec
+            }
+            return MPVPlayer(this)
+        }
     }
 
     init {
