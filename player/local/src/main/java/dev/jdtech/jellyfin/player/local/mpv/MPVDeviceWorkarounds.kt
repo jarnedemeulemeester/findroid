@@ -9,37 +9,37 @@ import timber.log.Timber
  *
  * Some manufacturers ship broken implementations of the Android APIs mpv builds on. Each override
  * matches a device and a configuration known to be broken there, and replaces it with a working
- * one. When several overrides match, the most specific one wins: an override for a single device
- * model beats one for the whole manufacturer, and one pinning more configuration values beats one
- * pinning fewer.
+ * one. When several overrides match, the most specific one wins: an override listing specific
+ * device models beats one for the whole manufacturer, and one pinning more configuration values
+ * beats one pinning fewer.
  */
 internal object MPVDeviceWorkarounds {
     /**
      * A configuration override for a device. [manufacturer] matches `Build.MANUFACTURER`; the
-     * optional [model] narrows the override to a single `Build.MODEL`, matching every model of the
-     * manufacturer when null.
+     * optional [models] narrows the override to the given `Build.MODEL` values, matching every
+     * model of the manufacturer when null.
      */
     private interface DeviceOverride {
         val manufacturer: String
 
-        val model: String?
+        val models: List<String>?
 
         /** How narrowly the override matches. Higher is more specific. */
         val specificity: Int
-            get() = if (model == null) 0 else 1
+            get() = if (models == null) 0 else 1
 
         fun matchesDevice(): Boolean =
             manufacturer.equals(Build.MANUFACTURER, ignoreCase = true) &&
-                (model?.equals(Build.MODEL, ignoreCase = true) ?: true)
+                (models?.any { it.equals(Build.MODEL, ignoreCase = true) } ?: true)
 
         /** The devices this override matches, for logging. */
         fun describeDevice(): String =
-            if (model == null) "$manufacturer devices" else "$manufacturer $model devices"
+            models?.joinToString()?.let { "$manufacturer devices ($it)" } ?: "$manufacturer devices"
     }
 
     private data class AudioOutputOverride(
         override val manufacturer: String,
-        override val model: String? = null,
+        override val models: List<String>? = null,
         val broken: String,
         val working: String,
     ) : DeviceOverride
@@ -52,7 +52,7 @@ internal object MPVDeviceWorkarounds {
      */
     private data class VideoConfigOverride(
         override val manufacturer: String,
-        override val model: String? = null,
+        override val models: List<String>? = null,
         val brokenVideoOutput: String? = null,
         val brokenHwDec: String? = null,
         val workingVideoOutput: String? = null,
@@ -63,14 +63,14 @@ internal object MPVDeviceWorkarounds {
             get() = super.specificity + listOf(brokenVideoOutput, brokenHwDec).count { it != null }
     }
 
-    /**
-     * Samsung devices are known to have a broken AAudio implementation, which freezes playback upon
-     * seeking.
-     *
-     * See https://github.com/mpv-android/mpv-android/issues/1283
-     */
     private val audioOutputOverrides =
         listOf(
+            /**
+             * Samsung devices are known to have a broken AAudio implementation, which freezes playback
+             * upon seeking.
+             *
+             * See https://github.com/mpv-android/mpv-android/issues/1283
+             */
             AudioOutputOverride(
                 manufacturer = "samsung",
                 broken = "aaudio",
@@ -78,8 +78,29 @@ internal object MPVDeviceWorkarounds {
             ),
         )
 
-    /** No video output and hardware decoding configurations are known to be broken yet. */
-    private val videoConfigOverrides = emptyList<VideoConfigOverride>()
+    private val videoConfigOverrides =
+        listOf(
+            /**
+             * Pixel 11 devices are known to have a broken zero-copy MediaCodec implementation, which
+             * permanently freezes playback when switching subtitle tracks. Copy-back decoding avoids
+             * the broken zero-copy path.
+             *
+             * Confirmed on a Pixel 11 Pro with the Android 17 DP11 beta; the whole family shares the
+             * same Tensor G6 codec stack. Re-test with stable Android 17 and remove when fixed.
+             */
+            VideoConfigOverride(
+                manufacturer = "Google",
+                models =
+                    listOf(
+                        "Pixel 11",
+                        "Pixel 11 Pro",
+                        "Pixel 11 Pro XL",
+                        "Pixel 11 Pro Fold",
+                    ),
+                brokenHwDec = "mediacodec",
+                workingHwDec = "mediacodec-copy",
+            ),
+        )
 
     /**
      * Returns [audioOutput], or a working alternative when it is known to be broken on this device.
