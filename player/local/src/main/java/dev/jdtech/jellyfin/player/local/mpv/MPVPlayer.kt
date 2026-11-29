@@ -34,6 +34,7 @@ import androidx.media3.common.util.Clock
 import androidx.media3.common.util.ListenerSet
 import androidx.media3.common.util.Size
 import androidx.media3.common.util.Util
+import dev.jdtech.jellyfin.player.local.BuildConfig
 import dev.jdtech.mpv.MPVLib
 import dev.jdtech.mpv.MPVLib.MpvEvent
 import dev.jdtech.mpv.MPVLib.MpvFormat
@@ -213,6 +214,12 @@ private constructor(
 
         mpvLib =
             MPVLib.create(context) ?: throw IllegalStateException("MPVLib.create() returned null")
+
+        // Only forward info, warning and error messages to logcat on release builds. Debug builds
+        // keep mpv's verbose default.
+        if (!BuildConfig.DEBUG) {
+            mpvLib.requestLogMessages("info")
+        }
 
         // General
         mpvLib.setOptionString("config", "yes")

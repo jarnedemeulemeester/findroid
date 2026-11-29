@@ -66,8 +66,8 @@ internal object MPVDeviceWorkarounds {
     private val audioOutputOverrides =
         listOf(
             /**
-             * Samsung devices are known to have a broken AAudio implementation, which freezes playback
-             * upon seeking.
+             * Samsung devices are known to have a broken AAudio implementation, which freezes
+             * playback upon seeking.
              *
              * See https://github.com/mpv-android/mpv-android/issues/1283
              */
@@ -81,12 +81,12 @@ internal object MPVDeviceWorkarounds {
     private val videoConfigOverrides =
         listOf(
             /**
-             * Pixel 11 devices are known to have a broken zero-copy MediaCodec implementation, which
-             * permanently freezes playback when switching subtitle tracks. Copy-back decoding avoids
-             * the broken zero-copy path.
+             * Pixel 11 devices are known to have a broken zero-copy MediaCodec implementation,
+             * which permanently freezes playback when switching subtitle tracks. Copy-back decoding
+             * avoids the broken zero-copy path.
              *
-             * Confirmed on a Pixel 11 Pro with the Android 17 DP11 beta; the whole family shares the
-             * same Tensor G6 codec stack. Re-test with stable Android 17 and remove when fixed.
+             * Confirmed on a Pixel 11 Pro with the Android 17 DP11 beta; the whole family shares
+             * the same Tensor G6 codec stack. Re-test with stable Android 17 and remove when fixed.
              */
             VideoConfigOverride(
                 manufacturer = "Google",

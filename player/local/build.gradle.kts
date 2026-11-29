@@ -19,6 +19,8 @@ android {
         named("release") { isMinifyEnabled = false }
         register("staging") { initWith(getByName("release")) }
     }
+
+    buildFeatures { buildConfig = true }
 }
 
 dependencies {
