@@ -1,0 +1,6 @@
+Fixes:
+- Fixed home sections not loading when a single section fails.
+- Fixed duplicate entries when navigating to the users screen.
+- Fixed various mpv playback freezes and crashes on certain devices.
+
+Plus a bunch of new translations.
