@@ -23,8 +23,8 @@
     <string name="player_gestures_zoom">縮放手勢</string>
     <string name="player_gestures_zoom_summary">兩指縮放使影片填滿螢幕</string>
     <string name="player_brightness_remember">記住亮度級別</string>
-    <string name="seeking">拖動條</string>
-    <string name="seek_back_increment">尋回增量</string>
+    <string name="seeking">播放跳轉</string>
+    <string name="seek_back_increment">向後跳轉秒數</string>
     <string name="dynamic_colors">動態色彩</string>
     <string name="subtitles">字幕</string>
     <string name="subtitles_summary">自訂字幕外觀</string>
@@ -41,7 +41,7 @@
     <string name="mpv_player_summary">使用實驗性 mpv 播放器播放影片。 mpv 支援更多的影片、音訊和字幕編解碼器。</string>
     <string name="player_gestures_vb">音量和亮度手勢</string>
     <string name="player_gestures_vb_summary">在螢幕右側上下滑動可以控制音量，在螢幕左側可以控制亮度</string>
-    <string name="seek_forward_increment">尋回向前增量</string>
+    <string name="seek_forward_increment">向前跳轉秒數</string>
     <string name="dynamic_colors_summary">使用 Material You 動態配色（僅適用於 Android 12+）</string>
     <string name="pref_player_mpv_hwdec">硬體解碼</string>
     <string name="pref_player_mpv_vo">視訊輸出</string>
@@ -90,9 +90,9 @@
     <string name="pref_player_media_segments_auto_skip_summary">為選定的片段類型啟用自動跳過</string>
     <string name="pref_player_media_segments_auto_skip_mode">何時自動跳過</string>
     <string name="pref_player_media_segments_auto_skip_type">要自動跳過的片段類型</string>
-    <string name="pref_player_media_segments_next_episode_threshold">跳過至下一集的一眼值</string>
+    <string name="pref_player_media_segments_next_episode_threshold">剩餘多久時可以跳到下一集</string>
     <string name="media_segments_auto_skip_pip">僅限畫中畫模式</string>
-    <string name="media_segments_auto_skip_always">永遠</string>
+    <string name="media_segments_auto_skip_always">總昰</string>
     <string name="media_segments_type_unknown">其他</string>
     <string name="media_segments_type_commercial">廣告</string>
     <string name="media_segments_type_preview">預覽</string>
