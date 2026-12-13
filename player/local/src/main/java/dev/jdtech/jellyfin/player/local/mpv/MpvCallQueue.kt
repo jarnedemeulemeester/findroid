@@ -27,6 +27,8 @@ internal class MpvCallQueue(name: String = "mpv-calls") {
      * saw). Further waits return at once then, so a stuck mpv costs the main thread one timeout,
      * not one per call.
      */
+    private val stuckLock = Any()
+
     @Volatile private var stuck = false
 
     /**
@@ -48,23 +50,30 @@ internal class MpvCallQueue(name: String = "mpv-calls") {
      * when it takes longer (the call still runs when mpv gets to it), when it fails or after
      * [close].
      */
-    fun <T> read(label: String, timeoutMs: Long = READ_TIMEOUT_MS, block: () -> T?): T? {
-        if (closed) return null
+    fun <T> read(
+        label: String,
+        timeoutMs: Long = READ_TIMEOUT_MS,
+        skipIfStuck: Boolean = true,
+        block: () -> T?,
+    ): T? {
+        if (closed || (skipIfStuck && stuck)) return null
         Timber.v(label)
-        // Still queued while stuck: the call keeps its place in the order, and when it is done it
-        // clears [stuck] again.
-        val wasStuck = stuck
+        var finished = false
         val future =
             try {
-                executor.submit<T?> { runLogged(block) }
+                executor.submit<T?> { runLogged(block) { finished = true } }
             } catch (_: RejectedExecutionException) {
                 return null
             }
         return try {
-            future.get(if (wasStuck) 0L else timeoutMs, TimeUnit.MILLISECONDS)
+            future.get(timeoutMs, TimeUnit.MILLISECONDS)
         } catch (_: TimeoutException) {
-            if (!wasStuck) Timber.w("$label did not answer within $timeoutMs ms")
-            stuck = true
+            synchronized(stuckLock) {
+                if (!finished) {
+                    if (!stuck) Timber.w("$label did not answer within $timeoutMs ms")
+                    stuck = true
+                }
+            }
             null
         } catch (e: Exception) {
             Timber.w(e, "$label failed")
@@ -77,7 +86,7 @@ internal class MpvCallQueue(name: String = "mpv-calls") {
      * done in time; if not, it still runs when mpv gets to it.
      */
     fun runBounded(timeoutMs: Long, block: () -> Unit): Boolean =
-        read("drain", timeoutMs) {
+        read("drain", timeoutMs, skipIfStuck = false) {
             block()
             true
         } == true
@@ -97,14 +106,17 @@ internal class MpvCallQueue(name: String = "mpv-calls") {
         executor.shutdown()
     }
 
-    private fun <T> runLogged(block: () -> T?): T? =
+    private fun <T> runLogged(block: () -> T?, onFinally: (() -> Unit)? = null): T? =
         try {
             block()
         } catch (e: Exception) {
             Timber.w(e, "mpv call failed")
             null
         } finally {
-            stuck = false
+            synchronized(stuckLock) {
+                onFinally?.invoke()
+                stuck = false
+            }
         }
 
     companion object {
