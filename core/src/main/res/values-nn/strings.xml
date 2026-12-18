@@ -5,7 +5,7 @@
     <string name="remove">Fjern</string>
     <string name="cancel">Avbryt</string>
     <string name="title_home">Heim</string>
-    <string name="title_media">Min media</string>
+    <string name="title_media">Mine media</string>
     <string name="title_favorite">Favorittar</string>
     <string name="title_settings">Innstillingar</string>
     <string name="title_download">Nedlastingar</string>
@@ -93,7 +93,7 @@
     <string name="delete_download">Slett nedlasting</string>
     <string name="delete_download_message">Er du sikker på at du vil slette denne nedlastinga frå eininga di?</string>
     <string name="stop_download">Stopp nedlasting</string>
-    <string name="privacy_policy_notice">Ved å bruke Findroid godtek du &lt;a href=https://raw.githubusercontent.com/jarnedemeulemeester/findroid/main/PRIVACY&gt;personvernerklæringa&lt;/a&gt; som seier at vi ikkje samlar inn noko data</string>
+    <string name="privacy_policy_notice">Ved å bruke Findroid godtek du <a href="https://raw.githubusercontent.com/jarnedemeulemeester/findroid/main/PRIVACY">personvernerklæringa</a> som seier at vi ikkje samlar inn noko data</string>
     <string name="live_tv">Direkte-TV</string>
     <string name="play">Spel av</string>
     <string name="watch_trailer">Sjå trailer</string>
@@ -108,4 +108,5 @@
     <string name="download_paused">Pausa</string>
     <string name="download_downloading">Lastar ned…</string>
     <string name="download_failed">Feil ved nedlasting</string>
+    <string name="discard">Forkast</string>
 </resources>
