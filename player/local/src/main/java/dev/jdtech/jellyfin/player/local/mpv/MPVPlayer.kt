@@ -34,6 +34,7 @@ import androidx.media3.common.util.Clock
 import androidx.media3.common.util.ListenerSet
 import androidx.media3.common.util.Size
 import androidx.media3.common.util.Util
+import dev.jdtech.jellyfin.player.local.BuildConfig
 import dev.jdtech.mpv.MPVLib
 import dev.jdtech.mpv.MPVLib.MpvEvent
 import dev.jdtech.mpv.MPVLib.MpvFormat
@@ -45,27 +46,74 @@ import org.json.JSONException
 import org.json.JSONObject
 import timber.log.Timber
 
-class MPVPlayer(
+class MPVPlayer
+private constructor(
     context: Context,
-    private val audioAttributes: AudioAttributes = AudioAttributes.DEFAULT,
-    private val handleAudioFocus: Boolean = true,
-    private var trackSelectionParameters: TrackSelectionParameters =
-        TrackSelectionParameters.DEFAULT,
-    private val seekBackIncrement: Long = C.DEFAULT_SEEK_BACK_INCREMENT_MS,
-    private val seekForwardIncrement: Long = C.DEFAULT_SEEK_FORWARD_INCREMENT_MS,
-    private val pauseAtEndOfMediaItems: Boolean = false,
-    videoOutput: String = "gpu-next",
-    audioOutput: String = "aaudio",
-    hwDec: String = "mediacodec",
+    private val audioAttributes: AudioAttributes,
+    private val handleAudioFocus: Boolean,
+    private var trackSelectionParameters: TrackSelectionParameters,
+    private val seekBackIncrement: Long,
+    private val seekForwardIncrement: Long,
+    private val pauseAtEndOfMediaItems: Boolean,
+    videoOutput: String,
+    audioOutput: String,
+    hwDec: String,
 ) : BasePlayer(), MPVLib.EventObserver, AudioManager.OnAudioFocusChangeListener {
     private val mpvLib: MPVLib
+
+    /** Runs every libmpv call after init on a thread of its own, in order. */
+    private val calls = MpvCallQueue()
+
+    /**
+     * Every [MPVLib] call after init goes through this, so the main thread never waits for mpv's
+     * core: commands and setters are posted in order, getters wait a bounded time.
+     */
+    private val mpv = MpvCalls()
+
+    private inner class MpvCalls {
+        fun command(command: Array<String>) =
+            calls.post("command ${command.firstOrNull()}") { mpvLib.command(command) }
+
+        fun setOptionString(name: String, value: String) =
+            calls.post("setOptionString $name=$value") { mpvLib.setOptionString(name, value) }
+
+        fun setPropertyBoolean(name: String, value: Boolean) =
+            calls.post("set $name=$value") { mpvLib.setPropertyBoolean(name, value) }
+
+        fun setPropertyString(name: String, value: String) =
+            calls.post("set $name=$value") { mpvLib.setPropertyString(name, value) }
+
+        fun setPropertyDouble(name: String, value: Double) =
+            calls.post("set $name=$value") { mpvLib.setPropertyDouble(name, value) }
+
+        fun setPropertyInt(name: String, value: Int) =
+            calls.post("set $name=$value") { mpvLib.setPropertyInt(name, value) }
+
+        fun attachSurface(surface: Surface) =
+            calls.post("attachSurface") { mpvLib.attachSurface(surface) }
+
+        fun detachSurface() = calls.post("detachSurface") { mpvLib.detachSurface() }
+
+        fun getPropertyBoolean(name: String): Boolean? =
+            calls.read("get $name") { mpvLib.getPropertyBoolean(name) }
+
+        fun getPropertyInt(name: String): Int? =
+            calls.read("get $name") { mpvLib.getPropertyInt(name) }
+
+        fun getPropertyDouble(name: String): Double? =
+            calls.read("get $name") { mpvLib.getPropertyDouble(name) }
+
+        fun getPropertyString(name: String): String? =
+            calls.read("get $name") { mpvLib.getPropertyString(name) }
+    }
+
     private val audioManager: AudioManager by lazy { context.getSystemService()!! }
     private var audioFocusCallback: () -> Unit = {}
     private lateinit var audioFocusRequest: AudioFocusRequestCompat
     private val handler: Handler = Handler(context.mainLooper)
 
     private constructor(
-        builder: Builder
+        builder: Builder,
     ) : this(
         context = builder.context,
         audioAttributes = builder.audioAttributes,
@@ -107,6 +155,12 @@ class MPVPlayer(
         var hwDec: String = "mediacodec"
             private set
 
+        /**
+         * Whether configurations known to be broken on this device are replaced with working ones.
+         */
+        var applyDeviceWorkarounds: Boolean = true
+            private set
+
         fun setAudioAttributes(audioAttributes: AudioAttributes, handleAudioFocus: Boolean) =
             apply {
                 this.audioAttributes = audioAttributes
@@ -136,7 +190,20 @@ class MPVPlayer(
 
         fun setHwDec(hwDec: String) = apply { this.hwDec = hwDec }
 
-        fun build() = MPVPlayer(this)
+        fun setApplyDeviceWorkarounds(applyDeviceWorkarounds: Boolean) = apply {
+            this.applyDeviceWorkarounds = applyDeviceWorkarounds
+        }
+
+        fun build(): MPVPlayer {
+            if (applyDeviceWorkarounds) {
+                audioOutput = MPVDeviceWorkarounds.getWorkingAudioOutput(audioOutput)
+                val (workingVideoOutput, workingHwDec) =
+                    MPVDeviceWorkarounds.getWorkingVideoConfig(videoOutput, hwDec)
+                videoOutput = workingVideoOutput
+                hwDec = workingHwDec
+            }
+            return MPVPlayer(this)
+        }
     }
 
     init {
@@ -147,6 +214,12 @@ class MPVPlayer(
 
         mpvLib =
             MPVLib.create(context) ?: throw IllegalStateException("MPVLib.create() returned null")
+
+        // Only forward info, warning and error messages to logcat on release builds. Debug builds
+        // keep mpv's verbose default.
+        if (!BuildConfig.DEBUG) {
+            mpvLib.requestLogMessages("info")
+        }
 
         // General
         mpvLib.setOptionString("config", "yes")
@@ -186,7 +259,6 @@ class MPVPlayer(
             mpvLib.setOptionString("alang", it.split("-").last())
         }
         trackSelectionParameters.preferredTextLanguages.firstOrNull()?.let {
-            println(it.split("-").last())
             mpvLib.setOptionString("slang", it.split("-").last())
         }
 
@@ -304,12 +376,15 @@ class MPVPlayer(
     @Player.State private var playbackState: Int = STATE_IDLE
     private var currentPlayWhenReady: Boolean = false
 
-    @Player.RepeatMode private val repeatMode: Int = REPEAT_MODE_OFF
+    @Player.RepeatMode private var repeatMode: Int = REPEAT_MODE_OFF
     private var currentTracks: Tracks = Tracks.EMPTY
     private var playbackParameters: PlaybackParameters = PlaybackParameters.DEFAULT
 
     // MPV Custom
     private var isPlayerReady: Boolean = false
+    private var released: Boolean = false
+    private var currentSurfaceView: SurfaceView? = null
+    private var currentSurfaceSize: Size = Size.UNKNOWN
     private var isSeekable: Boolean = false
     private var currentMediaItemIndex: Int = 0
     private var currentPositionMs: Long? = null
@@ -327,6 +402,7 @@ class MPVPlayer(
 
     override fun eventProperty(property: String, value: String) {
         handler.post {
+            if (released) return@post
             when (property) {
                 "track-list" -> {
                     val newTracks = getTracks(value)
@@ -341,6 +417,7 @@ class MPVPlayer(
 
     override fun eventProperty(property: String, value: Boolean) {
         handler.post {
+            if (released) return@post
             when (property) {
                 "eof-reached" -> {
                     if (value && isPlayerReady) {
@@ -376,17 +453,14 @@ class MPVPlayer(
                         }
                     }
                 }
-                "seekable" -> {
-                    if (isSeekable != value) {
-                        isSeekable = value
-                    }
-                }
+                "seekable" -> isSeekable = value
             }
         }
     }
 
     override fun eventProperty(property: String, value: Long) {
         handler.post {
+            if (released) return@post
             when (property) {
                 "time-pos" -> currentPositionMs = value * C.MILLIS_PER_SECOND
                 "duration" -> {
@@ -426,6 +500,7 @@ class MPVPlayer(
 
     override fun eventProperty(property: String, value: Double) {
         handler.post {
+            if (released) return@post
             when (property) {
                 "speed" -> {
                     playbackParameters = playbackParameters.withSpeed(value.toFloat())
@@ -439,18 +514,19 @@ class MPVPlayer(
 
     override fun event(eventId: Int) {
         handler.post {
+            if (released) return@post
             when (eventId) {
                 MpvEvent.MPV_EVENT_START_FILE -> {
                     if (!isPlayerReady) {
                         for (command in initialCommands) {
-                            mpvLib.command(command)
+                            mpv.command(command)
                         }
                     }
                 }
                 MpvEvent.MPV_EVENT_FILE_LOADED -> {
-                    isSeekable = mpvLib.getPropertyBoolean("seekable") == true
+                    isSeekable = mpv.getPropertyBoolean("seekable") == true
                     currentDurationMs =
-                        (mpvLib.getPropertyDouble("duration")?.times(C.MILLIS_PER_SECOND))?.toLong()
+                        (mpv.getPropertyDouble("duration")?.times(C.MILLIS_PER_SECOND))?.toLong()
                 }
                 MpvEvent.MPV_EVENT_SEEK -> {
                     setPlayerStateAndNotifyIfChanged(playbackState = STATE_BUFFERING)
@@ -465,7 +541,7 @@ class MPVPlayer(
                         seekTo(C.TIME_UNSET)
                         if (playWhenReady) {
                             Timber.d("Starting playback...")
-                            mpvLib.setPropertyBoolean("pause", false)
+                            mpv.setPropertyBoolean("pause", false)
                         }
                         for (videoListener in videoListeners) {
                             videoListener.onRenderedFirstFrame()
@@ -485,25 +561,17 @@ class MPVPlayer(
         playWhenReadyChangeReason: Int = PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST,
         @Player.State playbackState: Int = getPlaybackState(),
     ) {
-        var playerStateChanged = false
         val wasPlaying = isPlaying
         if (playbackState != getPlaybackState()) {
             this.playbackState = playbackState
             listeners.queueEvent(EVENT_PLAYBACK_STATE_CHANGED) { listener ->
                 listener.onPlaybackStateChanged(playbackState)
             }
-            playerStateChanged = true
         }
         if (playWhenReady != getPlayWhenReady()) {
             this.currentPlayWhenReady = playWhenReady
             listeners.queueEvent(EVENT_PLAY_WHEN_READY_CHANGED) { listener ->
                 listener.onPlayWhenReadyChanged(playWhenReady, playWhenReadyChangeReason)
-            }
-            playerStateChanged = true
-        }
-        if (playerStateChanged) {
-            listeners.queueEvent(C.INDEX_UNSET) { listener ->
-                listener.onPlaybackStateChanged(playbackState)
             }
         }
         if (wasPlaying != isPlaying) {
@@ -522,7 +590,7 @@ class MPVPlayer(
      * @return true if the track is or was already selected
      */
     private fun selectTrack(trackType: MPVTrackType, id: String) {
-        mpvLib.setPropertyString(trackType.type, id)
+        mpv.setPropertyString(trackType.type, id)
     }
 
     // Timeline wrapper
@@ -636,20 +704,20 @@ class MPVPlayer(
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
                 val oldAudioFocusCallback = audioFocusCallback
                 val wasPlaying = isPlaying
-                mpvLib.setPropertyBoolean("pause", true)
+                mpv.setPropertyBoolean("pause", true)
                 setPlayerStateAndNotifyIfChanged(
                     playWhenReady = false,
                     playWhenReadyChangeReason = PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS,
                 )
                 audioFocusCallback = {
                     oldAudioFocusCallback()
-                    if (wasPlaying) mpvLib.setPropertyBoolean("pause", false)
+                    if (wasPlaying) mpv.setPropertyBoolean("pause", false)
                 }
             }
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
-                mpvLib.command(arrayOf("multiply", "volume", "$AUDIO_FOCUS_DUCKING"))
+                mpv.command(arrayOf("multiply", "volume", "$AUDIO_FOCUS_DUCKING"))
                 audioFocusCallback = {
-                    mpvLib.command(arrayOf("multiply", "volume", "${1f / AUDIO_FOCUS_DUCKING}"))
+                    mpv.command(arrayOf("multiply", "volume", "${1f / AUDIO_FOCUS_DUCKING}"))
                 }
             }
             AudioManager.AUDIOFOCUS_GAIN -> {
@@ -699,8 +767,8 @@ class MPVPlayer(
      *   [.getCurrentWindowIndex] and [.getCurrentPosition].
      */
     override fun setMediaItems(mediaItems: MutableList<MediaItem>, resetPosition: Boolean) {
-        mpvLib.command(arrayOf("playlist-clear"))
-        mpvLib.command(arrayOf("playlist-remove", "current"))
+        mpv.command(arrayOf("playlist-clear"))
+        mpv.command(arrayOf("playlist-remove", "current"))
         internalMediaItems = mediaItems
     }
 
@@ -722,8 +790,8 @@ class MPVPlayer(
         startWindowIndex: Int,
         startPositionMs: Long,
     ) {
-        mpvLib.command(arrayOf("playlist-clear"))
-        mpvLib.command(arrayOf("playlist-remove", "current"))
+        mpv.command(arrayOf("playlist-clear"))
+        mpv.command(arrayOf("playlist-remove", "current"))
         internalMediaItems = mediaItems
         initialIndex = startWindowIndex
         initialSeekTo = startPositionMs
@@ -739,13 +807,13 @@ class MPVPlayer(
     override fun addMediaItems(index: Int, mediaItems: MutableList<MediaItem>) {
         internalMediaItems.addAll(index, mediaItems)
         mediaItems.forEach { mediaItem ->
-            mpvLib.command(
+            mpv.command(
                 arrayOf(
                     "loadfile",
                     "${mediaItem.localConfiguration?.uri}",
                     "insert-at",
                     index.toString(),
-                )
+                ),
             )
         }
     }
@@ -842,12 +910,12 @@ class MPVPlayer(
     /** Prepares the player. */
     override fun prepare() {
         internalMediaItems.forEachIndexed { index, mediaItem ->
-            mpvLib.command(
+            mpv.command(
                 arrayOf(
                     "loadfile",
                     "${mediaItem.localConfiguration?.uri}",
                     if (index == 0) "replace" else "append",
-                )
+                ),
             )
         }
         prepareMediaItem(initialIndex)
@@ -906,12 +974,12 @@ class MPVPlayer(
                 if (handleAudioFocus && playWhenReady) {
                     val res = AudioManagerCompat.requestAudioFocus(audioManager, audioFocusRequest)
                     if (res != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-                        mpvLib.setPropertyBoolean("pause", true)
+                        mpv.setPropertyBoolean("pause", true)
                     } else {
-                        mpvLib.setPropertyBoolean("pause", false)
+                        mpv.setPropertyBoolean("pause", false)
                     }
                 } else {
-                    mpvLib.setPropertyBoolean("pause", !playWhenReady)
+                    mpv.setPropertyBoolean("pause", !playWhenReady)
                 }
             }
         }
@@ -933,18 +1001,19 @@ class MPVPlayer(
      * @param repeatMode The repeat mode.
      */
     override fun setRepeatMode(repeatMode: Int) {
+        this.repeatMode = repeatMode
         when (repeatMode) {
             REPEAT_MODE_OFF -> {
-                mpvLib.setOptionString("loop-file", "no")
-                mpvLib.setOptionString("loop-playlist", "no")
+                mpv.setOptionString("loop-file", "no")
+                mpv.setOptionString("loop-playlist", "no")
             }
             REPEAT_MODE_ONE -> {
-                mpvLib.setOptionString("loop-file", "inf")
-                mpvLib.setOptionString("loop-playlist", "no")
+                mpv.setOptionString("loop-file", "inf")
+                mpv.setOptionString("loop-playlist", "no")
             }
             REPEAT_MODE_ALL -> {
-                mpvLib.setOptionString("loop-file", "no")
-                mpvLib.setOptionString("loop-playlist", "inf")
+                mpv.setOptionString("loop-file", "no")
+                mpv.setOptionString("loop-playlist", "inf")
             }
         }
     }
@@ -1008,8 +1077,12 @@ class MPVPlayer(
             val seekTo = if (positionMs != C.TIME_UNSET) positionMs else initialSeekTo
             initialSeekTo =
                 if (isPlayerReady) {
-                    mpvLib.command(
-                        arrayOf("seek", "${seekTo.toDouble().div(C.MILLIS_PER_SECOND)}", "absolute")
+                    mpv.command(
+                        arrayOf(
+                            "seek",
+                            "${seekTo.toDouble().div(C.MILLIS_PER_SECOND)}",
+                            "absolute",
+                        ),
                     )
                     0L
                 } else {
@@ -1032,7 +1105,7 @@ class MPVPlayer(
                         /* flags= */ "auto",
                         /* title= */ "${subtitle.label}",
                         /* lang= */ "${subtitle.language}",
-                    )
+                    ),
                 )
             }
             // Only set the playlist index when the index is not the currently playing item.
@@ -1042,7 +1115,7 @@ class MPVPlayer(
             // duplicate
             // external subtitle entries.
             if (currentMediaItemIndex != index) {
-                mpvLib.command(arrayOf("playlist-play-index", "$index"))
+                mpv.command(arrayOf("playlist-play-index", "$index"))
             }
             setPlayerStateAndNotifyIfChanged(playbackState = STATE_BUFFERING)
         }
@@ -1072,7 +1145,7 @@ class MPVPlayer(
      */
     override fun setPlaybackParameters(playbackParameters: PlaybackParameters) {
         if (getPlaybackParameters().speed != playbackParameters.speed) {
-            mpvLib.setPropertyDouble("speed", playbackParameters.speed.toDouble())
+            mpv.setPropertyDouble("speed", playbackParameters.speed.toDouble())
         }
     }
 
@@ -1086,7 +1159,7 @@ class MPVPlayer(
     }
 
     override fun stop() {
-        mpvLib.command(arrayOf("stop", "keep-playlist"))
+        mpv.command(arrayOf("stop", "keep-playlist"))
     }
 
     /**
@@ -1098,8 +1171,16 @@ class MPVPlayer(
             AudioManagerCompat.abandonAudioFocusRequest(audioManager, audioFocusRequest)
         }
         resetInternalState()
+        released = true
+        // Remove the surface callbacks before destroying mpv.
+        currentSurfaceView?.holder?.removeCallback(surfaceHolder)
+        currentSurfaceView = null
+        // Pure Java: removes this from the observer list, no libmpv call.
         mpvLib.removeObserver(this)
-        mpvLib.destroy()
+        // destroy() waits for mpv's core to quit, and a core stuck on a wedged decoder or a dead
+        // connection never does. It runs on the mpv thread, after the calls queued before it, and
+        // this returns at once.
+        calls.close { mpvLib.destroy() }
     }
 
     override fun getCurrentTracks(): Tracks {
@@ -1120,10 +1201,10 @@ class MPVPlayer(
         // Overrides
         val notOverriddenTypes =
             mutableSetOf(MPVTrackType.VIDEO, MPVTrackType.AUDIO, MPVTrackType.SUBTITLE)
-        for (override in parameters.overrides) {
-            val trackType = MPVTrackType.fromMedia3TrackType(override.key.type)
+        for ((key) in parameters.overrides) {
+            val trackType = MPVTrackType.fromMedia3TrackType(key.type)
             notOverriddenTypes.remove(trackType)
-            val id = override.key.getFormat(0).id ?: continue
+            val id = key.getFormat(0).id ?: continue
 
             selectTrack(trackType, id)
         }
@@ -1245,7 +1326,7 @@ class MPVPlayer(
 
     /** Returns the attributes for audio playback. */
     override fun getAudioAttributes(): AudioAttributes {
-        return AudioAttributes.DEFAULT
+        return audioAttributes
     }
 
     /**
@@ -1263,7 +1344,7 @@ class MPVPlayer(
      * @return The linear gain applied to all audio channels.
      */
     override fun getVolume(): Float {
-        return mpvLib.getPropertyInt("volume")?.div(100f) ?: 0f
+        return mpv.getPropertyInt("volume")?.div(100f) ?: 0f
     }
 
     /**
@@ -1327,6 +1408,8 @@ class MPVPlayer(
      * @param surfaceView The surface view.
      */
     override fun setVideoSurfaceView(surfaceView: SurfaceView?) {
+        currentSurfaceView?.holder?.removeCallback(surfaceHolder)
+        currentSurfaceView = surfaceView
         surfaceView?.holder?.addCallback(surfaceHolder)
     }
 
@@ -1337,7 +1420,10 @@ class MPVPlayer(
      * @param surfaceView The texture view to clear.
      */
     override fun clearVideoSurfaceView(surfaceView: SurfaceView?) {
-        surfaceView?.holder?.removeCallback(surfaceHolder)
+        if (surfaceView === currentSurfaceView) {
+            surfaceView?.holder?.removeCallback(surfaceHolder)
+            currentSurfaceView = null
+        }
     }
 
     /**
@@ -1369,20 +1455,16 @@ class MPVPlayer(
      * @see Player.Listener.onVideoSizeChanged
      */
     override fun getVideoSize(): VideoSize {
-        val width = mpvLib.getPropertyInt("width")
-        val height = mpvLib.getPropertyInt("height")
+        val width = mpv.getPropertyInt("width")
+        val height = mpv.getPropertyInt("height")
         if (width == null || height == null) return VideoSize.UNKNOWN
         return VideoSize(width, height)
     }
 
     override fun getSurfaceSize(): Size {
-        val mpvSize =
-            mpvLib.getPropertyString("android-surface-size")?.split("x") ?: return Size.UNKNOWN
-        return try {
-            Size(mpvSize[0].toInt(), mpvSize[1].toInt())
-        } catch (_: IndexOutOfBoundsException) {
-            Size.UNKNOWN
-        }
+        // Cached from surfaceChanged: the values are its arguments, and a read from mpv could
+        // block the caller on a stuck core.
+        return currentSurfaceSize
     }
 
     /** Returns the current [CueGroup]. This list may be empty. */
@@ -1392,10 +1474,7 @@ class MPVPlayer(
 
     /** Gets the device information. */
     override fun getDeviceInfo(): DeviceInfo {
-        return DeviceInfo.Builder(DeviceInfo.PLAYBACK_TYPE_LOCAL)
-            .setMaxVolume(0)
-            .setMaxVolume(100)
-            .build()
+        return DeviceInfo.Builder(DeviceInfo.PLAYBACK_TYPE_LOCAL).setMaxVolume(100).build()
     }
 
     /**
@@ -1410,12 +1489,12 @@ class MPVPlayer(
      * device is returned.
      */
     override fun getDeviceVolume(): Int {
-        return mpvLib.getPropertyInt("volume") ?: 0
+        return mpv.getPropertyInt("volume") ?: 0
     }
 
     /** Gets whether the device is muted or not. */
     override fun isDeviceMuted(): Boolean {
-        return mpvLib.getPropertyBoolean("mute") ?: false
+        return mpv.getPropertyBoolean("mute") ?: false
     }
 
     /**
@@ -1426,25 +1505,25 @@ class MPVPlayer(
     @Deprecated("Deprecated in Java")
     override fun setDeviceVolume(volume: Int) {
         throw IllegalArgumentException(
-            "You should use global volume controls. Check out AUDIO_SERVICE."
+            "You should use global volume controls. Check out AUDIO_SERVICE.",
         )
     }
 
     override fun setDeviceVolume(volume: Int, flags: Int) {
-        mpvLib.setPropertyInt("volume", volume)
+        mpv.setPropertyInt("volume", volume)
     }
 
     /** Increases the volume of the device. */
     @Deprecated("Deprecated in Java")
     override fun increaseDeviceVolume() {
         throw IllegalArgumentException(
-            "You should use global volume controls. Check out AUDIO_SERVICE."
+            "You should use global volume controls. Check out AUDIO_SERVICE.",
         )
     }
 
     override fun increaseDeviceVolume(flags: Int) {
         throw IllegalArgumentException(
-            "You should use global volume controls. Check out AUDIO_SERVICE."
+            "You should use global volume controls. Check out AUDIO_SERVICE.",
         )
     }
 
@@ -1452,13 +1531,13 @@ class MPVPlayer(
     @Deprecated("Deprecated in Java")
     override fun decreaseDeviceVolume() {
         throw IllegalArgumentException(
-            "You should use global volume controls. Check out AUDIO_SERVICE."
+            "You should use global volume controls. Check out AUDIO_SERVICE.",
         )
     }
 
     override fun decreaseDeviceVolume(flags: Int) {
         throw IllegalArgumentException(
-            "You should use global volume controls. Check out AUDIO_SERVICE."
+            "You should use global volume controls. Check out AUDIO_SERVICE.",
         )
     }
 
@@ -1466,20 +1545,20 @@ class MPVPlayer(
     @Deprecated("Deprecated in Java")
     override fun setDeviceMuted(muted: Boolean) {
         throw IllegalArgumentException(
-            "You should use global volume controls. Check out AUDIO_SERVICE."
+            "You should use global volume controls. Check out AUDIO_SERVICE.",
         )
     }
 
     override fun setDeviceMuted(muted: Boolean, flags: Int) {
-        return mpvLib.setPropertyBoolean("mute", muted)
+        mpv.setPropertyBoolean("mute", muted)
     }
 
     override fun mute() {
-        mpvLib.setPropertyBoolean("mute", true)
+        mpv.setPropertyBoolean("mute", true)
     }
 
     override fun unmute() {
-        mpvLib.setPropertyBoolean("mute", false)
+        mpv.setPropertyBoolean("mute", false)
     }
 
     override fun setAudioAttributes(audioAttributes: AudioAttributes, handleAudioFocus: Boolean) {
@@ -1488,13 +1567,13 @@ class MPVPlayer(
 
     fun updateZoomMode(enabled: Boolean) {
         if (enabled) {
-            mpvLib.setOptionString("panscan", "1")
-            mpvLib.setOptionString("sub-use-margins", "yes")
-            mpvLib.setOptionString("sub-ass-force-margins", "yes")
+            mpv.setOptionString("panscan", "1")
+            mpv.setOptionString("sub-use-margins", "yes")
+            mpv.setOptionString("sub-ass-force-margins", "yes")
         } else {
-            mpvLib.setOptionString("panscan", "0")
-            mpvLib.setOptionString("sub-use-margins", "no")
-            mpvLib.setOptionString("sub-ass-force-margins", "no")
+            mpv.setOptionString("panscan", "0")
+            mpv.setOptionString("sub-use-margins", "no")
+            mpv.setOptionString("sub-ass-force-margins", "no")
         }
     }
 
@@ -1509,9 +1588,9 @@ class MPVPlayer(
              * @param holder The SurfaceHolder whose surface is being created.
              */
             override fun surfaceCreated(holder: SurfaceHolder) {
-                mpvLib.attachSurface(holder.surface)
-                mpvLib.setOptionString("force-window", "yes")
-                mpvLib.setOptionString("vo", videoOutput)
+                mpv.attachSurface(holder.surface)
+                mpv.setOptionString("force-window", "yes")
+                mpv.setOptionString("vo", videoOutput)
             }
 
             /**
@@ -1530,7 +1609,8 @@ class MPVPlayer(
                 width: Int,
                 height: Int,
             ) {
-                mpvLib.setPropertyString("android-surface-size", "${width}x$height")
+                currentSurfaceSize = Size(width, height)
+                mpv.setPropertyString("android-surface-size", "${width}x$height")
             }
 
             /**
@@ -1542,15 +1622,25 @@ class MPVPlayer(
              * @param holder The SurfaceHolder whose surface is being destroyed.
              */
             override fun surfaceDestroyed(holder: SurfaceHolder) {
-                mpvLib.setOptionString("vo", "null")
-                mpvLib.setOptionString("force-window", "no")
-                mpvLib.detachSurface()
+                mpv.setOptionString("vo", "null")
+                mpv.setOptionString("force-window", "no")
+                mpv.detachSurface()
+                // The surface goes away when this returns, so wait for mpv to let go of it, but
+                // not into an ANR when mpv's core is stuck. If it is, mpv detaches when it gets
+                // to it; until then it renders into a surface that is gone, which fails without
+                // harm.
+                if (!calls.runBounded(SURFACE_DETACH_TIMEOUT_MS) {}) {
+                    Timber.w("mpv did not detach the surface within $SURFACE_DETACH_TIMEOUT_MS ms")
+                }
             }
         }
 
     companion object {
         /** Fraction to which audio volume is ducked on loss of audio focus */
         private const val AUDIO_FOCUS_DUCKING = 0.5f
+
+        /** How long the main thread waits for mpv to detach a surface that goes away. */
+        private const val SURFACE_DETACH_TIMEOUT_MS = 2_000L
 
         private val permanentAvailableCommands: Commands =
             Commands.Builder()
@@ -1592,7 +1682,7 @@ class MPVPlayer(
                     .setLabel(json.optNullableString("title"))
                     .setLanguage(json.optNullableString("lang"))
                     .setSelectionFlags(
-                        if (json.optBoolean("default")) C.SELECTION_FLAG_DEFAULT else 0
+                        if (json.optBoolean("default")) C.SELECTION_FLAG_DEFAULT else 0,
                     )
                     .setCodecs(json.optNullableString("codec"))
                     .build()
@@ -1607,7 +1697,7 @@ class MPVPlayer(
                             .setWidth(json.optInt("demux-w", Format.NO_VALUE))
                             .setHeight(json.optInt("demux-h", Format.NO_VALUE))
                             .setFrameRate(
-                                (json.optNullableDouble("demux-w") ?: Format.NO_VALUE).toFloat()
+                                (json.optNullableDouble("demux-fps") ?: Format.NO_VALUE).toFloat(),
                             )
                             .build()
                     }

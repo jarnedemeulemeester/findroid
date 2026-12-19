@@ -84,8 +84,8 @@ fun DeleteEpisodesDialog(
                             text =
                                 stringResource(
                                     if (allSelected) CoreR.string.deselect_all
-                                    else CoreR.string.select_all
-                                )
+                                    else CoreR.string.select_all,
+                                ),
                         )
                     }
                 }
@@ -195,7 +195,7 @@ fun DeleteEpisodesDialog(
                                 stringResource(
                                     CoreR.string.delete_episodes_confirm,
                                     selectedIds.size,
-                                )
+                                ),
                         )
                     }
                 }

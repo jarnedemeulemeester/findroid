@@ -58,7 +58,7 @@ constructor(
                         actors = actors,
                         displayExtraInfo = displayExtraInfo,
                         canDeleteFromServer = canDeleteFromServer,
-                    )
+                    ),
                 )
             } catch (e: Exception) {
                 _state.emit(_state.value.copy(error = e))

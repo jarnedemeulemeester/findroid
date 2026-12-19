@@ -45,7 +45,7 @@ constructor(
                         latencies = _state.value.latencies,
                         autoSelectFastest =
                             appPreferences.getValue(appPreferences.autoSelectFastestServerAddress),
-                    )
+                    ),
                 )
                 measureLatency()
             } catch (e: Exception) {

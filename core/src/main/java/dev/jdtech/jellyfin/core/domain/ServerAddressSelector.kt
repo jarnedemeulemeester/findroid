@@ -42,7 +42,7 @@ constructor(
 
             if (fastestAddress.id != currentAddressId) {
                 Timber.d(
-                    "Switching to fastest server address ${fastestAddress.address} (${latencies[fastestAddress.address]} ms)"
+                    "Switching to fastest server address ${fastestAddress.address} (${latencies[fastestAddress.address]} ms)",
                 )
                 database.updateServerCurrentAddress(serverId, fastestAddress.id)
             }

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cancel">Avbryt</string>
+    <string name="users">Brukere</string>
+    <string name="add_server">Legg til server</string>
+    <string name="add_server_btn_connect">Koble til</string>
+    <string name="add_server_error_empty_address">Tom serveradresse</string>
+    <string name="add_server_error_no_id">Serveren har ingen id, noe virker feil med serveren</string>
+    <string name="add_server_error_not_found">Fant ikke serveren</string>
+    <string name="add_server_error_not_jellyfin">Ikke en Jellyfin-server: %1$s</string>
+    <string name="add_server_error_outdated">Foreldet serverversjon: %1$s. Oppdater serveren din</string>
+    <string name="add_server_error_slow">Serveren svarer for tregt: %1$s</string>
+    <string name="add_server_error_version">Ustøttet serverversjon: %1$s. Oppdater serveren din</string>
+    <string name="edit_text_password_hint">Passord</string>
+    <string name="edit_text_server_address_hint">Serveradresse</string>
+    <string name="edit_text_username_hint">Brukernavn</string>
+    <string name="login">Innlogging</string>
+    <string name="login_btn_login">Logg inn</string>
+    <string name="login_btn_quick_connect">Hurtigtilkobling</string>
+    <string name="login_error_wrong_username_password">Feil brukernavn eller passord</string>
+    <string name="servers">Servere</string>
+    <string name="servers_no_servers">Ingen servere funnet</string>
+    <string name="servers_btn_add_server">Legg til server</string>
+    <string name="remove_server_dialog">Fjern server</string>
+    <string name="remove_server_dialog_text">Er du sikker på at du vil fjerne serveren %s?</string>
+    <string name="welcome">Velkommen til Findroid</string>
+    <string name="welcome_btn_continue">Fortsett</string>
+    <string name="welcome_btn_learn_more">Les mer om Jellyfin</string>
+    <string name="welcome_text">Findroid er en klient for Jellyfin fra en tredjepart. Findroid i seg selv inneholder ingen media.\n\nFor å bruke denne klienten må du drifte din egen Jellyfin-server.</string>
+    <string name="permission_btn_grant">Gi tilgang</string>
+    <string name="permission_btn_not_now">Ikke nå</string>
+    <string name="permission_btn_open_settings">Åpne innstillinger</string>
+    <string name="permission_permanently_denied">%1$s ble nektet. For å bruke det, tillat det i systeminnstillingene.</string>
+    <string name="confirm">Bekreft</string>
+    <string name="or">ELLER</string>
+    <string name="server_subtitle">Server: %s</string>
+    <string name="users_no_users">Ingen brukere funnet</string>
+    <string name="users_btn_add_user">Legg til bruker</string>
+    <string name="remove_user_dialog">Fjern bruker</string>
+    <string name="remove_user_dialog_text">Er du sikker på at du vil fjerne brukeren %s?</string>
+    <string name="addresses">Adresser</string>
+    <string name="add_address">Legg til adresse</string>
+    <string name="add_server_address">Legg til serveradresse</string>
+    <string name="remove_server_address">Fjern serveradresse</string>
+    <string name="remove_server_address_dialog_text">Er du sikker på at du vil fjerne serveradressen %1$s</string>
+</resources>

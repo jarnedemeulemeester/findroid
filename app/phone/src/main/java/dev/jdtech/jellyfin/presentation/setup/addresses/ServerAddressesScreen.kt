@@ -140,7 +140,7 @@ fun ServerAddressesLayout(state: ServerAddressesState, onAction: (ServerAddresse
                         modifier =
                             Modifier.fillMaxWidth()
                                 .clip(CardDefaults.outlinedShape)
-                                .padding(MaterialTheme.spacings.small)
+                                .padding(MaterialTheme.spacings.small),
                     ) {
                         Row(
                             modifier =
@@ -156,7 +156,7 @@ fun ServerAddressesLayout(state: ServerAddressesState, onAction: (ServerAddresse
                                 Text(
                                     text =
                                         stringResource(
-                                            SetupR.string.auto_select_fastest_address_summary
+                                            SetupR.string.auto_select_fastest_address_summary,
                                         ),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -187,7 +187,7 @@ fun ServerAddressesLayout(state: ServerAddressesState, onAction: (ServerAddresse
                                         openDeleteDialog = true
                                     },
                                 )
-                                .padding(MaterialTheme.spacings.small)
+                                .padding(MaterialTheme.spacings.small),
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -205,11 +205,11 @@ fun ServerAddressesLayout(state: ServerAddressesState, onAction: (ServerAddresse
                                                 )
                                             state.isMeasuring ->
                                                 stringResource(
-                                                    SetupR.string.address_latency_measuring
+                                                    SetupR.string.address_latency_measuring,
                                                 )
                                             else ->
                                                 stringResource(
-                                                    SetupR.string.address_latency_timeout
+                                                    SetupR.string.address_latency_timeout,
                                                 )
                                         },
                                     style = MaterialTheme.typography.bodySmall,

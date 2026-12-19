@@ -56,7 +56,7 @@ class ShowViewModel @Inject constructor(private val repository: JellyfinReposito
                         director = director,
                         writers = writers,
                         canDeleteFromServer = canDeleteFromServer,
-                    )
+                    ),
                 )
             } catch (e: Exception) {
                 _state.emit(_state.value.copy(error = e))
@@ -136,7 +136,7 @@ class ShowViewModel @Inject constructor(private val repository: JellyfinReposito
                             compareBy<FindroidEpisode>(
                                 { it.parentIndexNumber },
                                 { it.indexNumber },
-                            )
+                            ),
                         )
                 _state.update { it.copy(episodesForDeletion = episodes, isLoadingEpisodes = false) }
             } catch (e: Exception) {
@@ -165,7 +165,7 @@ class ShowViewModel @Inject constructor(private val repository: JellyfinReposito
                     ShowEvent.EpisodesDeleted(
                         deletedCount = deletedCount,
                         requestedCount = episodeIds.size,
-                    )
+                    ),
                 )
             }
         }
