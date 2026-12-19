@@ -558,8 +558,7 @@ class JellyfinRepositoryImpl(
         withContext(Dispatchers.IO) {
             try {
                 val policy =
-                    jellyfinApi.userApi.getCurrentUser().content.policy
-                        ?: return@withContext false
+                    jellyfinApi.userApi.getCurrentUser().content.policy ?: return@withContext false
                 policy.isAdministrator == true && policy.enableContentDeletion != false
             } catch (e: Exception) {
                 Timber.e(e)

@@ -8,9 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
-/**
- * Picks the fastest reachable address of a server and stores it as the current address.
- */
+/** Picks the fastest reachable address of a server and stores it as the current address. */
 @Singleton
 class ServerAddressSelector
 @Inject

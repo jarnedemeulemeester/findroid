@@ -108,9 +108,8 @@ fun DeleteEpisodesDialog(
                             )
                         }
                         else -> {
-                            val groupedEpisodes = remember(episodes) {
-                                episodes.groupBy { it.parentIndexNumber }
-                            }
+                            val groupedEpisodes =
+                                remember(episodes) { episodes.groupBy { it.parentIndexNumber } }
                             LazyColumn(modifier = Modifier.fillMaxSize()) {
                                 groupedEpisodes.forEach { (seasonNumber, seasonEpisodes) ->
                                     item(key = "season-$seasonNumber") {
@@ -144,8 +143,7 @@ fun DeleteEpisodesDialog(
                                                 Modifier.fillMaxWidth()
                                                     .clickable { toggle() }
                                                     .padding(
-                                                        horizontal =
-                                                            MaterialTheme.spacings.default,
+                                                        horizontal = MaterialTheme.spacings.default,
                                                         vertical = 4.dp,
                                                     ),
                                             verticalAlignment = Alignment.CenterVertically,

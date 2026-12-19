@@ -150,9 +150,7 @@ fun ServerAddressesLayout(state: ServerAddressesState, onAction: (ServerAddresse
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text =
-                                        stringResource(
-                                            SetupR.string.auto_select_fastest_address
-                                        ),
+                                        stringResource(SetupR.string.auto_select_fastest_address),
                                     style = MaterialTheme.typography.titleSmall,
                                 )
                                 Text(
@@ -167,9 +165,7 @@ fun ServerAddressesLayout(state: ServerAddressesState, onAction: (ServerAddresse
                             Switch(
                                 checked = state.autoSelectFastest,
                                 onCheckedChange = { enabled ->
-                                    onAction(
-                                        ServerAddressesAction.SetAutoSelectFastest(enabled)
-                                    )
+                                    onAction(ServerAddressesAction.SetAutoSelectFastest(enabled))
                                 },
                             )
                         }
@@ -212,7 +208,9 @@ fun ServerAddressesLayout(state: ServerAddressesState, onAction: (ServerAddresse
                                                     SetupR.string.address_latency_measuring
                                                 )
                                             else ->
-                                                stringResource(SetupR.string.address_latency_timeout)
+                                                stringResource(
+                                                    SetupR.string.address_latency_timeout
+                                                )
                                         },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,

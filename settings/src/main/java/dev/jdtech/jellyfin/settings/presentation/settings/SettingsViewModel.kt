@@ -88,8 +88,7 @@ class SettingsViewModel @Inject constructor(private val appPreferences: AppPrefe
                             descriptionStringRes =
                                 R.string.settings_auto_select_fastest_address_summary,
                             iconDrawableId = R.drawable.ic_server,
-                            backendPreference =
-                                appPreferences.autoSelectFastestServerAddress,
+                            backendPreference = appPreferences.autoSelectFastestServerAddress,
                         )
                     )
             ),

@@ -61,14 +61,13 @@ class ServerAddressPinger @Inject constructor() {
      *
      * @return a map of address to round trip time in milliseconds, null when unreachable
      */
-    suspend fun pingAll(addresses: List<String>): Map<String, Long?> =
-        coroutineScope {
-            addresses
-                .distinct()
-                .map { address -> async { address to ping(address) } }
-                .awaitAll()
-                .toMap()
-        }
+    suspend fun pingAll(addresses: List<String>): Map<String, Long?> = coroutineScope {
+        addresses
+            .distinct()
+            .map { address -> async { address to ping(address) } }
+            .awaitAll()
+            .toMap()
+    }
 
     companion object {
         private const val PING_TIMEOUT_MS = 1_200L

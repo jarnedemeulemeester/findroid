@@ -138,9 +138,7 @@ class ShowViewModel @Inject constructor(private val repository: JellyfinReposito
                                 { it.indexNumber },
                             )
                         )
-                _state.update {
-                    it.copy(episodesForDeletion = episodes, isLoadingEpisodes = false)
-                }
+                _state.update { it.copy(episodesForDeletion = episodes, isLoadingEpisodes = false) }
             } catch (e: Exception) {
                 Timber.e(e)
                 _state.update { it.copy(isLoadingEpisodes = false) }
