@@ -43,4 +43,10 @@
     <string name="permission_btn_not_now">拒絕</string>
     <string name="permission_btn_open_settings">開啟設定</string>
     <string name="permission_permanently_denied">你已拒絕 %1$s 權限。若要使用此功能，請至系統設定開啟權限。</string>
+    <string name="address_latency_ms">%1$d 毫秒</string>
+    <string name="address_latency_measuring">測速中…</string>
+    <string name="address_latency_timeout">無法連線</string>
+    <string name="address_current">目前使用</string>
+    <string name="auto_select_fastest_address">優先使用最快位址</string>
+    <string name="auto_select_fastest_address_summary">啟動時測試所有位址的延遲，自動使用最快的一個。重新啟動後生效。</string>
 </resources>
