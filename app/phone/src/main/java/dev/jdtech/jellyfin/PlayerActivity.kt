@@ -40,6 +40,7 @@ import dev.jdtech.jellyfin.player.local.presentation.PlayerViewModel
 import dev.jdtech.jellyfin.presentation.player.SpeedSelectionDialogFragment
 import dev.jdtech.jellyfin.presentation.player.TrackSelectionDialogFragment
 import dev.jdtech.jellyfin.settings.domain.AppPreferences
+import dev.jdtech.jellyfin.utils.BitmapSubtitleLayout
 import dev.jdtech.jellyfin.utils.PlayerGestureHelper
 import dev.jdtech.jellyfin.utils.PreviewScrubListener
 import java.util.UUID
@@ -63,6 +64,8 @@ class PlayerActivity : BasePlayerActivity() {
     private var skipButtonTimeoutExpired: Boolean = true
 
     private lateinit var skipSegmentButton: Button
+
+    private lateinit var subtitleLayout: BitmapSubtitleLayout
 
     private val isPipSupported by lazy {
         // Check if device has PiP feature
@@ -99,6 +102,8 @@ class PlayerActivity : BasePlayerActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         binding.playerView.player = viewModel.player
+        subtitleLayout = BitmapSubtitleLayout(binding.playerView)
+        viewModel.player.addListener(subtitleLayout)
         binding.playerView.setControllerVisibilityListener(
             PlayerView.ControllerVisibilityListener { visibility ->
                 if (visibility == View.GONE) {
@@ -330,6 +335,11 @@ class PlayerActivity : BasePlayerActivity() {
             startFromBeginning = startFromBeginning,
         )
         hideSystemUI()
+    }
+
+    override fun onDestroy() {
+        viewModel.player.removeListener(subtitleLayout)
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {
