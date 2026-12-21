@@ -40,6 +40,7 @@ fun ItemCard(
     onClick: (FindroidItem) -> Unit,
     modifier: Modifier = Modifier,
     showSeriesName: Boolean = false,
+    allowAnimatedImages: Boolean = false,
 ) {
     val width =
         when (direction) {
@@ -58,7 +59,11 @@ fun ItemCard(
             scale = ClickableSurfaceScale.None,
         ) {
             Box {
-                ItemPoster(item = item, direction = direction)
+                ItemPoster(
+                    item = item,
+                    direction = direction,
+                    allowAnimatedImages = allowAnimatedImages,
+                )
                 ProgressBadge(
                     item = item,
                     modifier =

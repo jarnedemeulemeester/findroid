@@ -149,6 +149,7 @@ private fun MediaScreenLayout(
                     direction = Direction.HORIZONTAL,
                     onClick = { onAction(MediaAction.OnItemClick(library)) },
                     modifier = Modifier.animateItem(),
+                    allowAnimatedImages = true,
                 )
             }
         }

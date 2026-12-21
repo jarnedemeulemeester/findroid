@@ -77,6 +77,7 @@ private fun LibrariesScreenLayout(state: MediaState, onAction: (MediaAction) -> 
                 item = library,
                 direction = Direction.HORIZONTAL,
                 onClick = { onAction(MediaAction.OnItemClick(library)) },
+                allowAnimatedImages = true,
             )
         }
     }

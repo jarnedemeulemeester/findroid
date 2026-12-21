@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.tv.material3.MaterialTheme
 import coil3.compose.AsyncImage
+import dev.jdtech.jellyfin.core.presentation.rememberPosterModel
 import dev.jdtech.jellyfin.models.FindroidEpisode
 import dev.jdtech.jellyfin.models.FindroidItem
 import dev.jdtech.jellyfin.models.FindroidMovie
@@ -18,7 +19,12 @@ enum class Direction {
 }
 
 @Composable
-fun ItemPoster(item: FindroidItem, direction: Direction, modifier: Modifier = Modifier) {
+fun ItemPoster(
+    item: FindroidItem,
+    direction: Direction,
+    modifier: Modifier = Modifier,
+    allowAnimatedImages: Boolean = false,
+) {
     var imageUri = item.images.primary
 
     when (direction) {
@@ -33,7 +39,7 @@ fun ItemPoster(item: FindroidItem, direction: Direction, modifier: Modifier = Mo
     }
 
     AsyncImage(
-        model = imageUri,
+        model = rememberPosterModel(imageUri, allowAnimatedImages),
         contentDescription = null,
         contentScale = ContentScale.Crop,
         modifier =

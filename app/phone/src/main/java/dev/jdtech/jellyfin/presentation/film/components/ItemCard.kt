@@ -37,6 +37,7 @@ fun ItemCard(
     onClick: (FindroidItem) -> Unit,
     modifier: Modifier = Modifier,
     showSeriesName: Boolean = false,
+    allowAnimatedImages: Boolean = false,
 ) {
     val width =
         when (direction) {
@@ -52,7 +53,11 @@ fun ItemCard(
     ) {
         Surface(shape = MaterialTheme.shapes.small) {
             Box {
-                ItemPoster(item = item, direction = direction)
+                ItemPoster(
+                    item = item,
+                    direction = direction,
+                    allowAnimatedImages = allowAnimatedImages,
+                )
                 Row(
                     modifier =
                         Modifier.align(Alignment.TopEnd).padding(MaterialTheme.spacings.small),
