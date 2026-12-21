@@ -62,4 +62,7 @@
     <string name="sort_by_options_2">Klasifiko por gepatroj</string>
     <string name="sort_by_options_3">Aldondato</string>
     <string name="sort_by_options_4">Spieldatum</string>
+    <string name="sort_by_options_5">Dato de eldono</string>
+    <string name="sort_by_options_6">Hazarda</string>
+    <string name="ascending">Altiĝanta</string>
 </resources>
