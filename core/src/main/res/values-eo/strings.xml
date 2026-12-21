@@ -12,4 +12,6 @@
     <string name="title_download">Elŝutoj</string>
     <string name="view_all">Vidi ĉiujn</string>
     <string name="error_loading_data">Eraro dum ŝarĝado de datumoj</string>
+    <string name="show_stacktrace">Montru la stakspuron</string>
+    <string name="retry">Repruvi</string>
 </resources>
