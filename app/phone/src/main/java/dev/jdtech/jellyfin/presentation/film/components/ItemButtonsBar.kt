@@ -108,7 +108,7 @@ fun ItemButtonsBar(
         ) {
             if (
                 !windowSizeClass.isWidthAtLeastBreakpoint(
-                    WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND
+                    WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND,
                 )
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small)) {
@@ -131,7 +131,7 @@ fun ItemButtonsBar(
             Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small)) {
                 if (
                     windowSizeClass.isWidthAtLeastBreakpoint(
-                        WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND
+                        WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND,
                     )
                 ) {
                     PlayButton(
@@ -198,7 +198,7 @@ fun ItemButtonsBar(
                                     selectedStorageIndex = 0
                                     startDownload()
                                 }
-                            }
+                            },
                         ) {
                             Icon(
                                 painter = painterResource(CoreR.drawable.ic_download),

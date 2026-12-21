@@ -116,23 +116,23 @@ class DownloaderImpl(
                 is FindroidMovie -> {
                     database.insertMovie(
                         item.toFindroidMovieDto(
-                            appPreferences.getValue(appPreferences.currentServer)
-                        )
+                            appPreferences.getValue(appPreferences.currentServer),
+                        ),
                     )
                 }
                 is FindroidEpisode -> {
                     val show = jellyfinRepository.getShow(item.seriesId)
                     database.insertShow(
                         show.toFindroidShowDto(
-                            appPreferences.getValue(appPreferences.currentServer)
-                        )
+                            appPreferences.getValue(appPreferences.currentServer),
+                        ),
                     )
                     val season = jellyfinRepository.getSeason(item.seasonId)
                     database.insertSeason(season.toFindroidSeasonDto())
                     database.insertEpisode(
                         item.toFindroidEpisodeDto(
-                            appPreferences.getValue(appPreferences.currentServer)
-                        )
+                            appPreferences.getValue(appPreferences.currentServer),
+                        ),
                     )
 
                     startImagesDownloader(show)
@@ -338,13 +338,13 @@ class DownloaderImpl(
             val id = UUID.randomUUID()
             val streamPath =
                 Uri.fromFile(
-                    File(storageLocation, "downloads/${item.id}.${source.id}.$id.download")
+                    File(storageLocation, "downloads/${item.id}.${source.id}.$id.download"),
                 )
             val downloadId = newDownloadId()
             database.insertMediaStream(
                 mediaStream
                     .toFindroidMediaStreamDto(id, source.id, streamPath.path.orEmpty())
-                    .copy(downloadId = downloadId)
+                    .copy(downloadId = downloadId),
             )
             enqueueDownload(
                 downloadId = downloadId,
@@ -366,7 +366,7 @@ class DownloaderImpl(
             ceil(
                     trickplayInfo.thumbnailCount
                         .toDouble()
-                        .div(trickplayInfo.tileWidth * trickplayInfo.tileHeight)
+                        .div(trickplayInfo.tileWidth * trickplayInfo.tileHeight),
                 )
                 .toInt()
         val byteArrays = mutableListOf<ByteArray>()

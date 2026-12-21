@@ -56,7 +56,7 @@ class DownloaderViewModel @Inject constructor(private val downloader: Downloader
                 pollDownloadProgress(downloadId)
             } else {
                 _state.emit(
-                    DownloaderState(status = DownloadManager.STATUS_FAILED, errorText = uiText)
+                    DownloaderState(status = DownloadManager.STATUS_FAILED, errorText = uiText),
                 )
             }
         }
@@ -98,7 +98,7 @@ class DownloaderViewModel @Inject constructor(private val downloader: Downloader
                                 // Keep showing the last known progress while there is none
                                 progress =
                                     if (progress < 0) _state.value.progress else progress / 100f,
-                            )
+                            ),
                         )
                     }
 

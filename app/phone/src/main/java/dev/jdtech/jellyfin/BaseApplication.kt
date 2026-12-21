@@ -23,6 +23,7 @@ import coil3.svg.SvgDecoder
 import com.google.android.material.color.DynamicColors
 import dagger.hilt.android.HiltAndroidApp
 import dev.jdtech.jellyfin.settings.domain.AppPreferences
+import dev.jdtech.jellyfin.utils.ReleaseTree
 import dev.jdtech.jellyfin.work.MpvCleanupWorker
 import dev.jdtech.jellyfin.work.SyncWorker
 import javax.inject.Inject
@@ -44,6 +45,8 @@ class BaseApplication : Application(), Configuration.Provider, SingletonImageLoa
 
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
+        } else {
+            Timber.plant(ReleaseTree())
         }
 
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
@@ -79,13 +82,13 @@ class BaseApplication : Application(), Configuration.Provider, SingletonImageLoa
             }
             .diskCachePolicy(
                 if (appPreferences.getValue(appPreferences.imageCache)) CachePolicy.ENABLED
-                else CachePolicy.DISABLED
+                else CachePolicy.DISABLED,
             )
             .diskCache {
                 DiskCache.Builder()
                     .directory(context.cacheDir.resolve("image_cache").toOkioPath())
                     .maxSizeBytes(
-                        appPreferences.getValue(appPreferences.imageCacheSize) * 1024L * 1024
+                        appPreferences.getValue(appPreferences.imageCacheSize) * 1024L * 1024,
                     )
                     .build()
             }
