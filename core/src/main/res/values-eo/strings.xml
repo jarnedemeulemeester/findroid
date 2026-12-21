@@ -1,3 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_description">Nativa Jellyfin-aplikaĵo de tria partio</string>
+    <string name="jellyfin_banner">Bendo de Jellyfin</string>
+    <string name="remove">Forigi</string>
+    <string name="cancel">Nuligi</string>
+    <string name="discard">Forĵeti</string>
+    <string name="title_home">Hejmo</string>
 </resources>
