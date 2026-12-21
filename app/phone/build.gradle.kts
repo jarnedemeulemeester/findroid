@@ -35,6 +35,7 @@ android {
         named("release") {
             isMinifyEnabled = true
             isShrinkResources = true
+            applicationIdSuffix = ".shihcheeng"
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
