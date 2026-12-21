@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cancel">Nuligi</string>
+    <string name="title_settings">Agordoj</string>
+    <string name="title_download">Elŝutoj</string>
+    <string name="offline_mode">Senreta reĝimo</string>
+</resources>
