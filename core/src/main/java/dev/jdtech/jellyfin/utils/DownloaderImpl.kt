@@ -310,7 +310,7 @@ class DownloaderImpl(
                         cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
                     val totalBytes =
                         cursor.getLong(
-                            cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
+                            cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES),
                         )
                     if (downloadStatus == DownloadManager.STATUS_SUCCESSFUL) {
                         progress = 100
@@ -318,8 +318,8 @@ class DownloaderImpl(
                         val downloadedBytes =
                             cursor.getLong(
                                 cursor.getColumnIndexOrThrow(
-                                    DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR
-                                )
+                                    DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR,
+                                ),
                             )
                         progress = downloadedBytes.times(100).div(totalBytes).toInt()
                     }
@@ -438,7 +438,7 @@ class DownloaderImpl(
                         MediaDownloadWorker.KEY_SHOW_NOTIFICATION to showNotification,
                         MediaDownloadWorker.KEY_ITEM_ID to item?.id?.toString(),
                         MediaDownloadWorker.KEY_ITEM_KIND to itemKind,
-                    )
+                    ),
                 )
                 .build()
 

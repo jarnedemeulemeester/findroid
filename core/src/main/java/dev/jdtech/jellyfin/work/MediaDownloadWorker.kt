@@ -170,7 +170,7 @@ constructor(
                 if (!append) {
                     writeValidator(
                         response.header("ETag")?.takeUnless { it.startsWith("W/") }
-                            ?: response.header("Last-Modified")
+                            ?: response.header("Last-Modified"),
                     )
                 }
                 val offset = if (append) existingBytes else 0L
@@ -201,7 +201,7 @@ constructor(
 
                 if (totalBytes != -1L && downloadedBytes != totalBytes) {
                     throw IOException(
-                        "Download ended early ($downloadedBytes of $totalBytes bytes)"
+                        "Download ended early ($downloadedBytes of $totalBytes bytes)",
                     )
                 }
             }
@@ -283,7 +283,7 @@ constructor(
 
     private suspend fun reportProgress(downloadedBytes: Long, totalBytes: Long) {
         setProgress(
-            workDataOf(KEY_DOWNLOADED_BYTES to downloadedBytes, KEY_TOTAL_BYTES to totalBytes)
+            workDataOf(KEY_DOWNLOADED_BYTES to downloadedBytes, KEY_TOTAL_BYTES to totalBytes),
         )
         if (showNotification && totalBytes > 0) {
             showProgress(downloadedBytes.times(100).div(totalBytes).toInt(), 100)
@@ -340,7 +340,7 @@ constructor(
                 .addFlags(
                     Intent.FLAG_ACTIVITY_NEW_TASK or
                         Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                        Intent.FLAG_ACTIVITY_SINGLE_TOP
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP,
                 )
                 .putExtra(EXTRA_ITEM_ID, itemId)
                 .putExtra(EXTRA_ITEM_KIND, itemKind)
