@@ -6,4 +6,9 @@
     <string name="cancel">Nuligi</string>
     <string name="discard">Forĵeti</string>
     <string name="title_home">Hejmo</string>
+    <string name="title_media">Miaj amaskomunikiloj</string>
+    <string name="title_favorite">Favoritoj</string>
+    <string name="title_settings">Agordoj</string>
+    <string name="title_download">Elŝutoj</string>
+    <string name="view_all">Vidi ĉiujn</string>
 </resources>
