@@ -56,4 +56,10 @@
     <string name="close">Fermu</string>
     <string name="share">Kunhavigi</string>
     <string name="image_description_poster">Afiŝanto %1$s</string>
+    <string name="image_description_backdrop">Fono de %1$s</string>
+    <string name="sort_by_options_0">Titolo</string>
+    <string name="sort_by_options_1">IMDB-takso</string>
+    <string name="sort_by_options_2">Klasifiko por gepatroj</string>
+    <string name="sort_by_options_3">Aldondato</string>
+    <string name="sort_by_options_4">Spieldatum</string>
 </resources>
