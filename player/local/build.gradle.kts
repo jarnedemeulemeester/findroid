@@ -13,7 +13,12 @@ android {
     compileSdkMinor = Versions.COMPILE_SDK_MINOR
     buildToolsVersion = Versions.BUILD_TOOLS
 
-    defaultConfig { minSdk = Versions.MIN_SDK }
+    defaultConfig {
+        minSdk = Versions.MIN_SDK
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    packaging { jniLibs.pickFirsts += "lib/*/libc++_shared.so" }
 
     buildTypes {
         named("release") { isMinifyEnabled = false }
@@ -36,5 +41,8 @@ dependencies {
     implementation(libs.jellyfin.core)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.libmpv)
+    // Keep libmpv's newer libc++_shared.so first when merging JNI libraries.
+    implementation(libs.ass.kt)
     implementation(libs.timber)
+    androidTestImplementation(libs.androidx.test.runner)
 }

@@ -225,10 +225,11 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
                         mediaStream.title,
                         mediaStream.language,
                         mediaStream.path!!.toUri(),
-                        when (mediaStream.codec) {
+                        when (mediaStream.codec.lowercase()) {
                             "subrip" -> MimeTypes.APPLICATION_SUBRIP
                             "webvtt" -> MimeTypes.APPLICATION_SUBRIP
-                            "ass" -> MimeTypes.TEXT_SSA
+                            "ass",
+                            "ssa" -> MimeTypes.TEXT_SSA
                             else -> MimeTypes.TEXT_UNKNOWN
                         },
                     )

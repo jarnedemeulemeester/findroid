@@ -68,7 +68,11 @@ android {
         compose = true
     }
 
-    packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
+    packaging {
+        resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+        // Both ass-kt and libmpv ship the NDK runtime.
+        jniLibs.pickFirsts += "lib/*/libc++_shared.so"
+    }
 
     dependenciesInfo {
         // Disables dependency metadata when building APKs.

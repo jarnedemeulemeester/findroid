@@ -13,9 +13,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
-import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.jdtech.jellyfin.models.FindroidSegment
@@ -24,9 +22,10 @@ import dev.jdtech.jellyfin.player.core.domain.models.PlayerChapter
 import dev.jdtech.jellyfin.player.core.domain.models.PlayerItem
 import dev.jdtech.jellyfin.player.core.domain.models.Trickplay
 import dev.jdtech.jellyfin.player.local.R
+import dev.jdtech.jellyfin.player.local.ass.AssMediaSourceFactory
+import dev.jdtech.jellyfin.player.local.ass.AssRenderersFactory
 import dev.jdtech.jellyfin.player.local.domain.PlaylistManager
 import dev.jdtech.jellyfin.player.local.mpv.MPVPlayer
-import dev.jdtech.jellyfin.player.local.pgs.PgsParserFactory
 import dev.jdtech.jellyfin.repository.JellyfinRepository
 import dev.jdtech.jellyfin.settings.domain.AppPreferences
 import dev.jdtech.jellyfin.settings.domain.Constants
@@ -138,16 +137,9 @@ constructor(
         player =
             when (playerBackend) {
                 "exoplayer" -> {
-                    val renderersFactory =
-                        DefaultRenderersFactory(application)
-                            .setExtensionRendererMode(
-                                DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON,
-                            )
+                    val renderersFactory = AssRenderersFactory(application)
                     ExoPlayer.Builder(application, renderersFactory)
-                        .setMediaSourceFactory(
-                            DefaultMediaSourceFactory(application)
-                                .setSubtitleParserFactory(PgsParserFactory()),
-                        )
+                        .setMediaSourceFactory(AssMediaSourceFactory(application))
                         .setAudioAttributes(audioAttributes, true)
                         .setTrackSelector(trackSelector)
                         .setSeekBackIncrementMs(
@@ -158,6 +150,7 @@ constructor(
                         )
                         .setPauseAtEndOfMediaItems(true)
                         .build()
+                        .also { it.addListener(renderersFactory) }
                 }
 
                 "mpv" -> {

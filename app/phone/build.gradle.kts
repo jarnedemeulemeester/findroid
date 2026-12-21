@@ -75,6 +75,9 @@ android {
         compose = true
     }
 
+    // Both ass-kt and libmpv ship the NDK runtime.
+    packaging { jniLibs.pickFirsts += "lib/*/libc++_shared.so" }
+
     dependenciesInfo {
         // Disables dependency metadata when building APKs.
         includeInApk = false
