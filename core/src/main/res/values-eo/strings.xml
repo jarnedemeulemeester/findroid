@@ -65,4 +65,23 @@
     <string name="sort_by_options_5">Dato de eldono</string>
     <string name="sort_by_options_6">Hazarda</string>
     <string name="ascending">Altiĝanta</string>
+    <string name="descending">Malsupreniranta</string>
+    <string name="runtime_minutes">%1$d minutoj</string>
+    <string name="runtime_minutes_left">Restas %1$d minutoj</string>
+    <string name="select_video_version_title">Elektu version</string>
+    <string name="track_selection">[%1$s] %2$s (%3$s)</string>
+    <string name="add">Aldoni</string>
+    <string name="size">Grandeco</string>
+    <string name="video">Video</string>
+    <string name="audio">Aŭdio</string>
+    <string name="subtitle">Subtitoloj</string>
+    <string name="subtitle_chip_text">CC</string>
+    <string name="temp">provizora</string>
+    <string name="offline_mode">Senreta reĝimo</string>
+    <string name="offline_mode_icon">Ikono de senreta reĝimo</string>
+    <string name="offline_mode_go_online">Enretu</string>
+    <string name="downloading_error">Eraro dum elŝutado</string>
+    <string name="not_enough_storage">Ĉi tiu ero postulas %1$s da libera stokado, sed nur %2$s estas disponebla</string>
+    <string name="no_server_connection">Neniu konekto al la Jellyfin-servilo; por spekti eksterrete, ebligu eksterretan reĝimon</string>
+    <string name="select_storage_location">Elektu stokejon</string>
 </resources>
