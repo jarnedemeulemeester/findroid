@@ -29,7 +29,7 @@ I am developing this application in my spare time.
 ## Features
 - Completely native interface
 - Supported media items: movies, series, seasons, episodes 
-  - Direct play only (server-side transcoding is planned, see [project scope](docs/scope.md))
+  - Direct play only (server-side transcoding is planned)
 - Offline playback / downloads
 - ExoPlayer
   - Video codecs: H.263, H.264, H.265, VP8, VP9, AV1 
