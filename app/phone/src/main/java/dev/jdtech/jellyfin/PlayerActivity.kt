@@ -5,6 +5,7 @@ import android.app.PictureInPictureParams
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Rect
@@ -33,10 +34,13 @@ import androidx.media3.common.C
 import androidx.media3.ui.DefaultTimeBar
 import androidx.media3.ui.PlayerControlView
 import androidx.media3.ui.PlayerView
+import com.google.android.material.color.MaterialColors
 import dagger.hilt.android.AndroidEntryPoint
 import dev.jdtech.jellyfin.databinding.ActivityPlayerBinding
+import dev.jdtech.jellyfin.player.local.mpv.Anime4KMode
 import dev.jdtech.jellyfin.player.local.presentation.PlayerEvents
 import dev.jdtech.jellyfin.player.local.presentation.PlayerViewModel
+import dev.jdtech.jellyfin.presentation.player.Anime4KSelectionDialogFragment
 import dev.jdtech.jellyfin.presentation.player.SpeedSelectionDialogFragment
 import dev.jdtech.jellyfin.presentation.player.TrackSelectionDialogFragment
 import dev.jdtech.jellyfin.settings.domain.AppPreferences
@@ -134,6 +138,7 @@ class PlayerActivity : BasePlayerActivity() {
         val audioButton = binding.playerView.findViewById<ImageButton>(R.id.btn_audio_track)
         val subtitleButton = binding.playerView.findViewById<ImageButton>(R.id.btn_subtitle)
         val speedButton = binding.playerView.findViewById<ImageButton>(R.id.btn_speed)
+        val anime4KButton = binding.playerView.findViewById<ImageButton>(R.id.btn_anime4k)
         skipSegmentButton = binding.playerView.findViewById(R.id.btn_skip_segment)
         val pipButton = binding.playerView.findViewById<ImageButton>(R.id.btn_pip)
         val lockButton = binding.playerView.findViewById<ImageButton>(R.id.btn_lockview)
@@ -207,6 +212,8 @@ class PlayerActivity : BasePlayerActivity() {
                                 subtitleButton.imageAlpha = 255
                                 speedButton.isEnabled = true
                                 speedButton.imageAlpha = 255
+                                anime4KButton.isEnabled = true
+                                anime4KButton.imageAlpha = 255
                                 pipButton.isEnabled = true
                                 pipButton.imageAlpha = 255
                             }
@@ -270,6 +277,14 @@ class PlayerActivity : BasePlayerActivity() {
         speedButton.isEnabled = false
         speedButton.imageAlpha = 75
 
+        if (viewModel.isAnime4KSupported) {
+            anime4KButton.isEnabled = false
+            anime4KButton.imageAlpha = 75
+        } else {
+            anime4KButton.isVisible = false
+            binding.playerView.findViewById<Space>(R.id.space_anime4k).isVisible = false
+        }
+
         if (isPipSupported) {
             pipButton.isEnabled = false
             pipButton.imageAlpha = 75
@@ -309,6 +324,25 @@ class PlayerActivity : BasePlayerActivity() {
         speedButton.setOnClickListener {
             SpeedSelectionDialogFragment(viewModel)
                 .show(supportFragmentManager, "speedselectiondialog")
+        }
+
+        // Highlight the button while a mode is active, as it applies to every video
+        fun updateAnime4KTint() {
+            anime4KButton.imageTintList =
+                ColorStateList.valueOf(
+                    if (viewModel.anime4KMode == Anime4KMode.OFF) Color.WHITE
+                    else
+                        MaterialColors.getColor(
+                            anime4KButton,
+                            androidx.appcompat.R.attr.colorPrimary,
+                        ),
+                )
+        }
+        updateAnime4KTint()
+
+        anime4KButton.setOnClickListener {
+            Anime4KSelectionDialogFragment(viewModel, ::updateAnime4KTint)
+                .show(supportFragmentManager, "anime4kselectiondialog")
         }
 
         pipButton.setOnClickListener { pictureInPicture() }

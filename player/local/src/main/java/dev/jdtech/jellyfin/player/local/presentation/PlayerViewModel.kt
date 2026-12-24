@@ -24,6 +24,7 @@ import dev.jdtech.jellyfin.player.core.domain.models.PlayerItem
 import dev.jdtech.jellyfin.player.core.domain.models.Trickplay
 import dev.jdtech.jellyfin.player.local.R
 import dev.jdtech.jellyfin.player.local.domain.PlaylistManager
+import dev.jdtech.jellyfin.player.local.mpv.Anime4KMode
 import dev.jdtech.jellyfin.player.local.mpv.MPVPlayer
 import dev.jdtech.jellyfin.repository.JellyfinRepository
 import dev.jdtech.jellyfin.settings.domain.AppPreferences
@@ -100,6 +101,13 @@ constructor(
 
     var playbackSpeed: Float = 1f
 
+    /** Anime4K relies on mpv's user shaders, so it is not available with ExoPlayer. */
+    val isAnime4KSupported: Boolean
+        get() = player is MPVPlayer
+
+    var anime4KMode: Anime4KMode = Anime4KMode.OFF
+        private set
+
     var isInPictureInPictureMode: Boolean = false
 
     init {
@@ -172,6 +180,13 @@ constructor(
 
                 else -> throw RuntimeException("$playerBackend is not a valid player backend")
             }
+
+        if (player is MPVPlayer) {
+            val mode =
+                Anime4KMode.fromValue(appPreferences.getValue(appPreferences.playerMpvAnime4K))
+            // Leave shaders configured in mpv.conf alone when Anime4K is off
+            if (mode != Anime4KMode.OFF && player.setAnime4KMode(mode)) anime4KMode = mode
+        }
     }
 
     fun initializePlayer(itemId: UUID, itemKind: String, startFromBeginning: Boolean) {
@@ -487,6 +502,12 @@ constructor(
     fun selectSpeed(speed: Float) {
         player.setPlaybackSpeed(speed)
         playbackSpeed = speed
+    }
+
+    fun selectAnime4KMode(mode: Anime4KMode) {
+        if ((player as? MPVPlayer)?.setAnime4KMode(mode) != true) return
+        anime4KMode = mode
+        appPreferences.setValue(appPreferences.playerMpvAnime4K, mode.value)
     }
 
     private suspend fun getSegments(itemId: UUID) {

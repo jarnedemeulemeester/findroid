@@ -34,6 +34,7 @@ class AppPreferences @Inject constructor(val sharedPreferences: SharedPreference
     val playerMpvHwdec = Preference("pref_player_mpv_hwdec", "mediacodec")
     val playerMpvVo = Preference("pref_player_mpv_vo", "gpu-next")
     val playerMpvAo = Preference("pref_player_mpv_ao", "aaudio")
+    val playerMpvAnime4K = Preference("pref_player_mpv_anime4k", "off")
 
     // Player - gestures
     val playerGestures = Preference("pref_player_gestures", true)

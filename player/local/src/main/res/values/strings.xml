@@ -2,6 +2,11 @@
     <string name="select_audio_track">Select audio track</string>
     <string name="select_subtitle_track">Select subtitle track</string>
     <string name="select_playback_speed">Select playback speed</string>
+    <string name="select_anime4k_mode">Anime4K upscaling</string>
+    <string name="anime4k_off">Off</string>
+    <string name="anime4k_mode_a">Strong restore (A)\n<small>Most 1080p and old SD anime: rebuilds blurry lines, cleans up compression</small></string>
+    <string name="anime4k_mode_b">Soft restore (B)\n<small>Most 720p anime: reduces light blur, ringing and jagged edges</small></string>
+    <string name="anime4k_mode_c">Upscale and denoise (C)\n<small>Video that is already clean and sharp: reduces noise, but only when enlarged</small></string>
     <string name="select_a_version">"Select a version"</string>
     <string name="external">External</string>
     <string name="none">None</string>
