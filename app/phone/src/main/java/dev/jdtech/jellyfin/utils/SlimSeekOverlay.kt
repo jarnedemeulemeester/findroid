@@ -43,7 +43,10 @@ object SlimSeekOverlay {
         ) {
             if (shownByDrag) {
                 shownByDrag = false
-                scrubber?.visibility = View.GONE
+                // Fade out instantly but stay VISIBLE: the stock gesture checks
+                // progressScrubberLayout.isVisible on release before calling seekTo.
+                scrubber?.alpha = 0f
+                scrubber?.post { scrubber?.visibility = View.GONE }
             }
         }
     }
@@ -77,6 +80,7 @@ object SlimSeekOverlay {
             if (!hijacked) {
                 hijack(view)
             }
+            view.alpha = 0.55f
             shownByDrag = true
         }
     }
