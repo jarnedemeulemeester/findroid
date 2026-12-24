@@ -107,6 +107,8 @@ private constructor(
             calls.read("get $name") { mpvLib.getPropertyString(name) }
     }
 
+    private val anime4KShaders = Anime4KShaders(context, File(context.filesDir, "mpv/shaders"))
+
     private val audioManager: AudioManager by lazy { context.getSystemService()!! }
     private var audioFocusCallback: () -> Unit = {}
     private lateinit var audioFocusRequest: AudioFocusRequestCompat
@@ -1575,6 +1577,16 @@ private constructor(
             mpv.setOptionString("sub-use-margins", "no")
             mpv.setOptionString("sub-ass-force-margins", "no")
         }
+    }
+
+    /**
+     * Applies the shaders of [mode], replacing any shaders that are currently active. Returns false
+     * when they are unavailable.
+     */
+    fun setAnime4KMode(mode: Anime4KMode): Boolean {
+        val shaders = anime4KShaders.getShaderList(mode) ?: return false
+        mpv.setPropertyString("glsl-shaders", shaders)
+        return true
     }
 
     private val surfaceHolder: SurfaceHolder.Callback =
