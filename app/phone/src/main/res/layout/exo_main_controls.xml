@@ -69,7 +69,7 @@
                 app:tint="@android:color/white" />
 
             <Space
-                android:layout_width="16dp"
+                android:layout_width="12dp"
                 android:layout_height="0dp"
                 android:layout_weight="1" />
 
@@ -86,22 +86,7 @@
 
             <Space
                 android:id="@+id/space_pip"
-                android:layout_width="16dp"
-                android:layout_height="0dp" />
-
-            <ImageButton
-                android:id="@+id/btn_speed"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="end"
-                android:background="@drawable/transparent_circle_background"
-                android:contentDescription="@string/select_playback_speed"
-                android:padding="16dp"
-                android:src="@drawable/ic_gauge"
-                app:tint="@android:color/white" />
-
-            <Space
-                android:layout_width="16dp"
+                android:layout_width="12dp"
                 android:layout_height="0dp" />
 
             <ImageButton
@@ -116,7 +101,7 @@
                 app:tint="@android:color/white" />
 
             <Space
-                android:layout_width="16dp"
+                android:layout_width="12dp"
                 android:layout_height="0dp" />
 
             <ImageButton
@@ -128,6 +113,21 @@
                 android:contentDescription="@string/select_subtitle_track"
                 android:padding="16dp"
                 android:src="@drawable/ic_closed_caption"
+                app:tint="@android:color/white" />
+
+            <Space
+                android:layout_width="12dp"
+                android:layout_height="0dp" />
+
+            <ImageButton
+                android:id="@+id/btn_settings"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end"
+                android:background="@drawable/transparent_circle_background"
+                android:contentDescription="@string/playback_settings"
+                android:padding="16dp"
+                android:src="@drawable/ic_settings"
                 app:tint="@android:color/white" />
 
         </LinearLayout>
