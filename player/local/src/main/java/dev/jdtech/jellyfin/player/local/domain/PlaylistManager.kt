@@ -11,16 +11,25 @@ import dev.jdtech.jellyfin.models.FindroidSources
 import dev.jdtech.jellyfin.player.core.domain.models.ExternalSubtitle
 import dev.jdtech.jellyfin.player.core.domain.models.PlayerChapter
 import dev.jdtech.jellyfin.player.core.domain.models.PlayerItem
+import dev.jdtech.jellyfin.player.core.domain.models.PlayerPlayMethod
 import dev.jdtech.jellyfin.player.core.domain.models.TrickplayInfo
 import dev.jdtech.jellyfin.repository.JellyfinRepository
+import dev.jdtech.jellyfin.settings.domain.AppPreferences
 import java.util.UUID
 import javax.inject.Inject
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ItemFields
 import org.jellyfin.sdk.model.api.MediaStreamType
+import org.jellyfin.sdk.model.api.PlayMethod
 import timber.log.Timber
 
-class PlaylistManager @Inject internal constructor(private val repository: JellyfinRepository) {
+class PlaylistManager
+@Inject
+internal constructor(
+    private val repository: JellyfinRepository,
+    private val appPreferences: AppPreferences,
+    private val deviceProfileBuilder: DeviceProfileBuilder,
+) {
     private var startItem: FindroidItem? = null
     private var items: List<FindroidItem> = emptyList()
     private val playerItems: MutableList<PlayerItem> = mutableListOf()
@@ -200,6 +209,95 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
         currentItemIndex = items.indexOfFirst { it.id == itemId }
     }
 
+    suspend fun resolveItemWithBitrate(
+        item: PlayerItem,
+        maxBitrate: Int,
+        maxHeight: Int? = null,
+        playbackPosition: Long,
+    ): PlayerItem? {
+        val resolution =
+            try {
+                repository.getPlaybackResolution(
+                    itemId = item.itemId,
+                    mediaSourceId = item.mediaSourceId,
+                    deviceProfile =
+                        deviceProfileBuilder.build(
+                            maxBitrateOverride = maxBitrate,
+                            maxHeightOverride = maxHeight,
+                        ),
+                    maxStreamingBitrate = maxBitrate.takeIf { it > 0 },
+                    startTimeTicks = playbackPosition.coerceAtLeast(0L).times(10_000L),
+                )
+            } catch (e: Exception) {
+                Timber.e(
+                    e,
+                    "Failed to resolve PlaybackInfo for bitrate=$maxBitrate maxHeight=$maxHeight",
+                )
+                null
+            } ?: return null
+
+        if (resolution.streamUrl.isBlank()) return null
+
+        val resolvedPlayMethod = resolution.playMethod.toPlayerPlayMethod()
+        val externalSubtitles =
+            if (resolution.mediaStreams.isNotEmpty()) {
+                resolution.mediaStreams.toExternalSubtitles(
+                    includeServerExternalDelivery =
+                        resolvedPlayMethod != PlayerPlayMethod.DIRECT_PLAY,
+                )
+            } else {
+                item.externalSubtitles
+            }
+
+        return item.copy(
+            mediaSourceUri = resolution.streamUrl,
+            playbackPosition = playbackPosition.coerceAtLeast(0L),
+            externalSubtitles = externalSubtitles,
+            playMethod = resolvedPlayMethod,
+            playSessionId = resolution.playSessionId,
+        )
+    }
+
+    suspend fun resolveFallbackTranscodeItem(
+        item: PlayerItem,
+        playbackPosition: Long,
+    ): PlayerItem? {
+        val resolution =
+            try {
+                repository.getPlaybackResolution(
+                    itemId = item.itemId,
+                    mediaSourceId = item.mediaSourceId,
+                    deviceProfile = deviceProfileBuilder.buildSafeFallbackProfile(),
+                    maxStreamingBitrate = null,
+                    startTimeTicks = playbackPosition.coerceAtLeast(0L).times(10_000L),
+                )
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to resolve fallback transcode PlaybackInfo")
+                null
+            } ?: return null
+
+        if (resolution.streamUrl.isBlank()) return null
+
+        val resolvedPlayMethod = resolution.playMethod.toPlayerPlayMethod()
+        val externalSubtitles =
+            if (resolution.mediaStreams.isNotEmpty()) {
+                resolution.mediaStreams.toExternalSubtitles(
+                    includeServerExternalDelivery =
+                        resolvedPlayMethod != PlayerPlayMethod.DIRECT_PLAY,
+                )
+            } else {
+                item.externalSubtitles
+            }
+
+        return item.copy(
+            mediaSourceUri = resolution.streamUrl,
+            playbackPosition = playbackPosition.coerceAtLeast(0L),
+            externalSubtitles = externalSubtitles,
+            playMethod = resolvedPlayMethod,
+            playSessionId = resolution.playSessionId,
+        )
+    }
+
     private suspend fun FindroidItem.toPlayerItem(
         mediaSourceIndex: Int?,
         playbackPosition: Long,
@@ -213,26 +311,50 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
             } else {
                 mediaSources[mediaSourceIndex]
             }
-        val externalSubtitles =
-            mediaSource.mediaStreams
-                .filter { mediaStream ->
-                    mediaStream.isExternal &&
-                        mediaStream.type == MediaStreamType.SUBTITLE &&
-                        !mediaStream.path.isNullOrBlank()
-                }
-                .map { mediaStream ->
-                    ExternalSubtitle(
-                        mediaStream.title,
-                        mediaStream.language,
-                        mediaStream.path!!.toUri(),
-                        when (mediaStream.codec) {
-                            "subrip" -> MimeTypes.APPLICATION_SUBRIP
-                            "webvtt" -> MimeTypes.APPLICATION_SUBRIP
-                            "ass" -> MimeTypes.TEXT_SSA
-                            else -> MimeTypes.TEXT_UNKNOWN
-                        },
+
+        var resolvedUri = mediaSource.path
+        var resolvedPlayMethod = PlayerPlayMethod.DIRECT_PLAY
+        var resolvedPlaySessionId: String? = null
+        var resolvedMediaStreams = mediaSource.mediaStreams
+        var resolvedSourceBitrate: Int? = null
+        var resolvedSourceHeight: Int? =
+            mediaSource.mediaStreams.firstOrNull { it.type == MediaStreamType.VIDEO }?.height
+
+        if (mediaSource.type == FindroidSourceType.REMOTE) {
+            val resolution =
+                try {
+                    repository.getPlaybackResolution(
+                        itemId = id,
+                        mediaSourceId = mediaSource.id,
+                        deviceProfile = deviceProfileBuilder.build(),
+                        maxStreamingBitrate = null,
+                        startTimeTicks = playbackPosition.coerceAtLeast(0L).times(10_000L),
                     )
+                } catch (e: Exception) {
+                    Timber.w(
+                        e,
+                        "Failed to resolve dynamic PlaybackInfo, falling back to direct play",
+                    )
+                    null
                 }
+            if (resolution != null && resolution.streamUrl.isNotBlank()) {
+                resolvedUri = resolution.streamUrl
+                resolvedPlayMethod = resolution.playMethod.toPlayerPlayMethod()
+                resolvedPlaySessionId = resolution.playSessionId
+                resolvedSourceBitrate = resolution.sourceBitrate
+                if (resolution.sourceHeight != null) {
+                    resolvedSourceHeight = resolution.sourceHeight
+                }
+                if (resolution.mediaStreams.isNotEmpty()) {
+                    resolvedMediaStreams = resolution.mediaStreams
+                }
+            }
+        }
+
+        val externalSubtitles =
+            resolvedMediaStreams.toExternalSubtitles(
+                includeServerExternalDelivery = resolvedPlayMethod != PlayerPlayMethod.DIRECT_PLAY,
+            )
         val trickplayInfo =
             when (this) {
                 is FindroidSources -> {
@@ -254,7 +376,7 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
             name = name,
             itemId = id,
             mediaSourceId = mediaSource.id,
-            mediaSourceUri = mediaSource.path,
+            mediaSourceUri = resolvedUri,
             playbackPosition = playbackPosition,
             parentIndexNumber = if (this is FindroidEpisode) parentIndexNumber else null,
             indexNumber = if (this is FindroidEpisode) indexNumber else null,
@@ -262,8 +384,50 @@ class PlaylistManager @Inject internal constructor(private val repository: Jelly
             externalSubtitles = externalSubtitles,
             chapters = chapters.toPlayerChapters(),
             trickplayInfo = trickplayInfo,
+            playMethod = resolvedPlayMethod,
+            playSessionId = resolvedPlaySessionId,
+            sourceBitrate = resolvedSourceBitrate,
+            sourceHeight = resolvedSourceHeight,
         )
     }
+
+    private fun List<dev.jdtech.jellyfin.models.FindroidMediaStream>.toExternalSubtitles(
+        includeServerExternalDelivery: Boolean = false,
+    ): List<ExternalSubtitle> {
+        return filter { mediaStream ->
+            val isDeliverableExternal =
+                mediaStream.isExternal ||
+                    (includeServerExternalDelivery && mediaStream.isExternalDelivery)
+            isDeliverableExternal &&
+                mediaStream.type == MediaStreamType.SUBTITLE &&
+                !mediaStream.path.isNullOrBlank()
+        }
+            .map { mediaStream ->
+                val label =
+                    mediaStream.displayTitle?.takeIf { it.isNotBlank() } ?: mediaStream.title
+                ExternalSubtitle(
+                    label,
+                    mediaStream.language,
+                    mediaStream.path!!.toUri(),
+                    when (mediaStream.codec.lowercase()) {
+                        "subrip",
+                        "srt" -> MimeTypes.APPLICATION_SUBRIP
+                        "webvtt",
+                        "vtt" -> MimeTypes.TEXT_VTT
+                        "ass",
+                        "ssa" -> MimeTypes.TEXT_SSA
+                        else -> MimeTypes.TEXT_UNKNOWN
+                    },
+                )
+            }
+    }
+
+    private fun PlayMethod.toPlayerPlayMethod(): PlayerPlayMethod =
+        when (this) {
+            PlayMethod.DIRECT_PLAY -> PlayerPlayMethod.DIRECT_PLAY
+            PlayMethod.DIRECT_STREAM -> PlayerPlayMethod.DIRECT_STREAM
+            PlayMethod.TRANSCODE -> PlayerPlayMethod.TRANSCODE
+        }
 
     private fun List<FindroidChapter>.toPlayerChapters(): List<PlayerChapter> {
         return this.map { chapter ->

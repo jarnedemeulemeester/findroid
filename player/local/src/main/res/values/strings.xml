@@ -2,6 +2,11 @@
     <string name="select_audio_track">Select audio track</string>
     <string name="select_subtitle_track">Select subtitle track</string>
     <string name="select_playback_speed">Select playback speed</string>
+    <string name="select_quality">Select quality</string>
+    <string name="quality_auto">Auto</string>
+    <string name="playback_settings">Playback settings</string>
+    <string name="quality">Quality</string>
+    <string name="playback_speed">Playback speed</string>
     <string name="select_a_version">"Select a version"</string>
     <string name="external">External</string>
     <string name="none">None</string>

@@ -10,13 +10,16 @@ import dev.jdtech.jellyfin.models.FindroidSeason
 import dev.jdtech.jellyfin.models.FindroidSegment
 import dev.jdtech.jellyfin.models.FindroidShow
 import dev.jdtech.jellyfin.models.FindroidSource
+import dev.jdtech.jellyfin.models.PlaybackResolution
 import dev.jdtech.jellyfin.models.SortBy
 import dev.jdtech.jellyfin.models.SortOrder
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.DeviceProfile
 import org.jellyfin.sdk.model.api.ItemFields
+import org.jellyfin.sdk.model.api.PlayMethod
 import org.jellyfin.sdk.model.api.PublicSystemInfo
 import org.jellyfin.sdk.model.api.UserConfiguration
 
@@ -88,6 +91,14 @@ interface JellyfinRepository {
 
     suspend fun getMediaSources(itemId: UUID, includePath: Boolean = false): List<FindroidSource>
 
+    suspend fun getPlaybackResolution(
+        itemId: UUID,
+        mediaSourceId: String? = null,
+        deviceProfile: DeviceProfile,
+        maxStreamingBitrate: Int? = null,
+        startTimeTicks: Long? = null,
+    ): PlaybackResolution?
+
     suspend fun getStreamUrl(itemId: UUID, mediaSourceId: String): String
 
     suspend fun getSegments(itemId: UUID): List<FindroidSegment>
@@ -96,11 +107,31 @@ interface JellyfinRepository {
 
     suspend fun postCapabilities()
 
-    suspend fun postPlaybackStart(itemId: UUID)
+    suspend fun postPlaybackStart(
+        itemId: UUID,
+        playMethod: PlayMethod = PlayMethod.DIRECT_PLAY,
+        playSessionId: String? = null,
+        mediaSourceId: String? = null,
+    )
 
-    suspend fun postPlaybackStop(itemId: UUID, positionTicks: Long, playedPercentage: Int)
+    suspend fun postPlaybackStop(
+        itemId: UUID,
+        positionTicks: Long,
+        playedPercentage: Int,
+        playSessionId: String? = null,
+        mediaSourceId: String? = null,
+    )
 
-    suspend fun postPlaybackProgress(itemId: UUID, positionTicks: Long, isPaused: Boolean)
+    suspend fun postPlaybackProgress(
+        itemId: UUID,
+        positionTicks: Long,
+        isPaused: Boolean,
+        playMethod: PlayMethod = PlayMethod.DIRECT_PLAY,
+        playSessionId: String? = null,
+        mediaSourceId: String? = null,
+    )
+
+    suspend fun pingPlaybackSession(playSessionId: String)
 
     suspend fun markAsFavorite(itemId: UUID)
 
