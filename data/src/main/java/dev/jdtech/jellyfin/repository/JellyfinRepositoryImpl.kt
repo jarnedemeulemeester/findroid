@@ -352,6 +352,13 @@ class JellyfinRepositoryImpl(
             }
         }
 
+    override suspend fun authorizeQuickConnect(code: String): Boolean =
+        withContext(Dispatchers.IO) {
+            jellyfinApi.authenticationApi
+                .authorizeQuickConnect(code = code, userId = jellyfinApi.userId)
+                .content
+        }
+
     override suspend fun getSegments(itemId: UUID): List<FindroidSegment> =
         withContext(Dispatchers.IO) {
             val databaseSegments = database.getSegments(itemId).map { it.toFindroidSegment() }

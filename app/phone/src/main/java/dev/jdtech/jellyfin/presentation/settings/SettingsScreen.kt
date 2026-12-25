@@ -24,6 +24,9 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -35,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.jdtech.jellyfin.core.R as CoreR
+import dev.jdtech.jellyfin.presentation.settings.components.QuickConnectAuthorizeDialog
 import dev.jdtech.jellyfin.presentation.settings.components.SettingsGroupCard
 import dev.jdtech.jellyfin.presentation.theme.FindroidTheme
 import dev.jdtech.jellyfin.presentation.theme.spacings
@@ -61,10 +65,13 @@ fun SettingsScreen(
     navigateToAbout: () -> Unit,
     navigateBack: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
+    quickConnectViewModel: QuickConnectAuthorizeViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
 
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val quickConnectState by quickConnectViewModel.state.collectAsStateWithLifecycle()
+    var showQuickConnectDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(true) { viewModel.loadPreferences(indexes, DeviceType.PHONE) }
 
@@ -122,6 +129,11 @@ fun SettingsScreen(
     SettingsScreenLayout(
         title = indexes.last(),
         state = state,
+        showQuickConnectAction = indexes.size == 1,
+        onQuickConnectClick = {
+            quickConnectViewModel.reset()
+            showQuickConnectDialog = true
+        },
         onAction = { action ->
             when (action) {
                 is SettingsAction.OnBackClick -> navigateBack()
@@ -132,6 +144,27 @@ fun SettingsScreen(
             }
         },
     )
+
+    if (showQuickConnectDialog) {
+        val resultMessage =
+            when (quickConnectState.authorized) {
+                true -> stringResource(CoreR.string.quick_connect_authorize_success)
+                false ->
+                    quickConnectState.errorMessage
+                        ?: stringResource(CoreR.string.quick_connect_authorize_failed)
+                null -> null
+            }
+        QuickConnectAuthorizeDialog(
+            isLoading = quickConnectState.isLoading,
+            resultMessage = resultMessage,
+            isError = quickConnectState.authorized == false,
+            onAuthorize = { code -> quickConnectViewModel.authorize(code) },
+            onDismissRequest = {
+                showQuickConnectDialog = false
+                quickConnectViewModel.reset()
+            },
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -139,6 +172,8 @@ fun SettingsScreen(
 private fun SettingsScreenLayout(
     @StringRes title: Int,
     state: SettingsState,
+    showQuickConnectAction: Boolean = false,
+    onQuickConnectClick: () -> Unit = {},
     onAction: (SettingsAction) -> Unit,
 ) {
     val contentPadding = PaddingValues(all = MaterialTheme.spacings.default)
@@ -159,6 +194,17 @@ private fun SettingsScreenLayout(
                             painter = painterResource(CoreR.drawable.ic_arrow_left),
                             contentDescription = null,
                         )
+                    }
+                },
+                actions = {
+                    if (showQuickConnectAction) {
+                        IconButton(onClick = onQuickConnectClick) {
+                            Icon(
+                                painter = painterResource(CoreR.drawable.ic_smartphone),
+                                contentDescription =
+                                    stringResource(CoreR.string.quick_connect_authorize_title),
+                            )
+                        }
                     }
                 },
                 scrollBehavior = scrollBehavior,
