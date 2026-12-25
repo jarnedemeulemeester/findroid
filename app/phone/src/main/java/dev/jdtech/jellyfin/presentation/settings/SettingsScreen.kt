@@ -159,8 +159,10 @@ fun SettingsScreen(
             when (quickConnectState.authorized) {
                 true -> stringResource(CoreR.string.quick_connect_authorize_success)
                 false ->
-                    quickConnectState.errorMessage
-                        ?: stringResource(CoreR.string.quick_connect_authorize_failed)
+                    stringResource(
+                        quickConnectState.errorMessageRes
+                            ?: CoreR.string.quick_connect_authorize_failed,
+                    )
                 null -> null
             }
         QuickConnectAuthorizeDialog(
