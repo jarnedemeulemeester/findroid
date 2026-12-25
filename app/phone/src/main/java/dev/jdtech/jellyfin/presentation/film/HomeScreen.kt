@@ -154,6 +154,7 @@ private fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) {
 
     HomeHeader(
         serverName = state.server?.name ?: "",
+        userImageUrl = state.userImageUrl,
         isLoading = state.isLoading,
         isError = state.error != null,
         onServerClick = { showServerSelectionBottomSheet = true },
