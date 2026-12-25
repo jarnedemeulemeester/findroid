@@ -110,6 +110,7 @@
     <string name="download_downloading">Downloading…</string>
     <string name="download_failed">Failed to download</string>
     <string name="quick_connect_authorize_title">Authorize Quick Connect</string>
+    <string name="quick_connect">Quick Connect</string>
     <string name="quick_connect_authorize_description">Enter the 6-digit Quick Connect code displayed on the other device.</string>
     <string name="quick_connect_code">Quick Connect code</string>
     <string name="quick_connect_authorize_success">Device authorized successfully.</string>

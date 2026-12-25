@@ -7,13 +7,18 @@ import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.recalculateWindowInsets
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +47,7 @@ import dev.jdtech.jellyfin.presentation.settings.components.QuickConnectAuthoriz
 import dev.jdtech.jellyfin.presentation.settings.components.SettingsGroupCard
 import dev.jdtech.jellyfin.presentation.theme.FindroidTheme
 import dev.jdtech.jellyfin.presentation.theme.spacings
+import dev.jdtech.jellyfin.presentation.utils.LocalOfflineMode
 import dev.jdtech.jellyfin.presentation.utils.plus
 import dev.jdtech.jellyfin.settings.R as SettingsR
 import dev.jdtech.jellyfin.settings.presentation.enums.DeviceType
@@ -126,10 +132,13 @@ fun SettingsScreen(
         }
     }
 
+    val isOfflineMode = LocalOfflineMode.current
+
     SettingsScreenLayout(
         title = indexes.last(),
         state = state,
-        showQuickConnectAction = indexes.size == 1,
+        showQuickConnectAction =
+            indexes.lastOrNull() == SettingsR.string.title_settings && !isOfflineMode,
         onQuickConnectClick = {
             quickConnectViewModel.reset()
             showQuickConnectDialog = true
@@ -198,12 +207,18 @@ private fun SettingsScreenLayout(
                 },
                 actions = {
                     if (showQuickConnectAction) {
-                        IconButton(onClick = onQuickConnectClick) {
+                        FilledTonalButton(
+                            onClick = onQuickConnectClick,
+                            modifier = Modifier.padding(end = 8.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        ) {
                             Icon(
                                 painter = painterResource(CoreR.drawable.ic_smartphone),
-                                contentDescription =
-                                    stringResource(CoreR.string.quick_connect_authorize_title),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
                             )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(text = stringResource(CoreR.string.quick_connect))
                         }
                     }
                 },
