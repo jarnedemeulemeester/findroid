@@ -127,10 +127,21 @@ private fun UsersScreenLayout(
                     modifier = Modifier.fillMaxWidth().weight(1f),
                 ) {
                     items(state.users) { user ->
+                        val imageUrl =
+                            state.serverBaseUrl?.let { baseUrl ->
+                                if (state.userImageTags.containsKey(user.id)) {
+                                    state.userImageTags[user.id]
+                                        ?.takeIf { it.isNotBlank() }
+                                        ?.let { tag ->
+                                            "$baseUrl/UserImage?userId=${user.id}&tag=$tag"
+                                        }
+                                } else {
+                                    "$baseUrl/UserImage?userId=${user.id}"
+                                }
+                            }
                         UserItem(
                             name = user.name,
-                            imageUrl =
-                                state.serverBaseUrl?.let { "$it/UserImage?userId=${user.id}" },
+                            imageUrl = imageUrl,
                             modifier = Modifier.fillMaxWidth(),
                             onClick = { onAction(UsersAction.OnUserClick(userId = user.id)) },
                             onLongClick = {
@@ -140,10 +151,21 @@ private fun UsersScreenLayout(
                         )
                     }
                     items(state.publicUsers) { user ->
+                        val imageUrl =
+                            state.serverBaseUrl?.let { baseUrl ->
+                                if (state.userImageTags.containsKey(user.id)) {
+                                    state.userImageTags[user.id]
+                                        ?.takeIf { it.isNotBlank() }
+                                        ?.let { tag ->
+                                            "$baseUrl/UserImage?userId=${user.id}&tag=$tag"
+                                        }
+                                } else {
+                                    "$baseUrl/UserImage?userId=${user.id}"
+                                }
+                            }
                         UserItem(
                             name = user.name,
-                            imageUrl =
-                                state.serverBaseUrl?.let { "$it/UserImage?userId=${user.id}" },
+                            imageUrl = imageUrl,
                             modifier = Modifier.fillMaxWidth().alpha(0.7f),
                             onClick = {
                                 onAction(UsersAction.OnPublicUserClick(username = user.name))

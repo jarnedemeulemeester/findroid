@@ -261,6 +261,23 @@ class SetupRepositoryImpl(
             }
         }
 
+    override suspend fun getUserImageTags(): Map<UUID, String?> =
+        withContext(Dispatchers.IO) {
+            val tags = mutableMapOf<UUID, String?>()
+            try {
+                jellyfinApi.userApi.getPublicUsers().content.forEach { user ->
+                    tags[user.id] = user.primaryImageTag
+                }
+            } catch (_: Exception) {}
+            if (!jellyfinApi.api.accessToken.isNullOrBlank()) {
+                try {
+                    val currentUser = jellyfinApi.userApi.getCurrentUser().content
+                    tags[currentUser.id] = currentUser.primaryImageTag
+                } catch (_: Exception) {}
+            }
+            tags
+        }
+
     override suspend fun getCurrentUser(): User? {
         val currentServer = getCurrentServer() ?: return null
         return database.getServerCurrentUser(currentServer.id)

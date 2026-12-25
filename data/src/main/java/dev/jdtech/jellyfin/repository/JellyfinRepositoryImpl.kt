@@ -359,6 +359,15 @@ class JellyfinRepositoryImpl(
                 .content
         }
 
+    override suspend fun getCurrentUserPrimaryImageTag(): String? =
+        withContext(Dispatchers.IO) {
+            try {
+                jellyfinApi.userApi.getCurrentUser().content.primaryImageTag
+            } catch (_: Exception) {
+                null
+            }
+        }
+
     override suspend fun getSegments(itemId: UUID): List<FindroidSegment> =
         withContext(Dispatchers.IO) {
             val databaseSegments = database.getSegments(itemId).map { it.toFindroidSegment() }

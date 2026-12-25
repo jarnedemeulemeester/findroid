@@ -216,6 +216,8 @@ class JellyfinRepositoryOfflineImpl(
         return false
     }
 
+    override suspend fun getCurrentUserPrimaryImageTag(): String? = null
+
     override suspend fun getSegments(itemId: UUID): List<FindroidSegment> =
         withContext(Dispatchers.IO) { database.getSegments(itemId).map { it.toFindroidSegment() } }
 

@@ -92,6 +92,8 @@ interface JellyfinRepository {
 
     suspend fun authorizeQuickConnect(code: String): Boolean
 
+    suspend fun getCurrentUserPrimaryImageTag(): String?
+
     suspend fun getSegments(itemId: UUID): List<FindroidSegment>
 
     suspend fun getTrickplayData(itemId: UUID, width: Int, index: Int): ByteArray?

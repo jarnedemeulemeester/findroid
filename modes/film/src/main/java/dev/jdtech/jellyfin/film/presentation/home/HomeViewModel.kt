@@ -73,9 +73,15 @@ constructor(
         val server = database.getServer(serverId)
         if (server != null) {
             val baseUrl = repository.getBaseUrl().trimEnd('/')
+            val imageTag =
+                if (baseUrl.isNotBlank()) repository.getCurrentUserPrimaryImageTag() else null
             val userImageUrl =
                 server.currentUserId?.let { userId ->
-                    if (baseUrl.isNotBlank()) "$baseUrl/UserImage?userId=$userId" else null
+                    if (baseUrl.isNotBlank() && !imageTag.isNullOrBlank()) {
+                        "$baseUrl/UserImage?userId=$userId&tag=$imageTag"
+                    } else {
+                        null
+                    }
                 }
             _state.emit(_state.value.copy(server = server, userImageUrl = userImageUrl))
         }

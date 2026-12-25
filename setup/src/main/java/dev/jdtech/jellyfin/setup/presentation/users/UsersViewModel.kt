@@ -44,6 +44,14 @@ class UsersViewModel @Inject constructor(private val repository: SetupRepository
                 ),
             )
 
+            val userImageTags =
+                try {
+                    repository.getUserImageTags()
+                } catch (_: Exception) {
+                    emptyMap()
+                }
+            _state.emit(_state.value.copy(userImageTags = userImageTags))
+
             try {
                 val publicUsers = repository.getPublicUsers(server.id)
                 _state.emit(
