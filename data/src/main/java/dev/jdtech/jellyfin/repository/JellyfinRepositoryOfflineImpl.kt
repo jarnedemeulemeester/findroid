@@ -50,22 +50,26 @@ class JellyfinRepositoryOfflineImpl(
 
     override suspend fun getMovie(itemId: UUID): FindroidMovie =
         withContext(Dispatchers.IO) {
-            database.getMovie(itemId).toFindroidMovie(database, jellyfinApi.userId!!)
+            database.getMovie(itemId)?.toFindroidMovie(database, jellyfinApi.userId!!)
+                ?: throw NoSuchElementException("Movie $itemId not found in local database")
         }
 
     override suspend fun getShow(itemId: UUID): FindroidShow =
         withContext(Dispatchers.IO) {
-            database.getShow(itemId).toFindroidShow(database, jellyfinApi.userId!!)
+            database.getShow(itemId)?.toFindroidShow(database, jellyfinApi.userId!!)
+                ?: throw NoSuchElementException("Show $itemId not found in local database")
         }
 
     override suspend fun getSeason(itemId: UUID): FindroidSeason =
         withContext(Dispatchers.IO) {
-            database.getSeason(itemId).toFindroidSeason(database, jellyfinApi.userId!!)
+            database.getSeason(itemId)?.toFindroidSeason(database, jellyfinApi.userId!!)
+                ?: throw NoSuchElementException("Season $itemId not found in local database")
         }
 
     override suspend fun getEpisode(itemId: UUID): FindroidEpisode =
         withContext(Dispatchers.IO) {
-            database.getEpisode(itemId).toFindroidEpisode(database, jellyfinApi.userId!!)
+            database.getEpisode(itemId)?.toFindroidEpisode(database, jellyfinApi.userId!!)
+                ?: throw NoSuchElementException("Episode $itemId not found in local database")
         }
 
     override suspend fun getLibraries(): List<FindroidCollection> {

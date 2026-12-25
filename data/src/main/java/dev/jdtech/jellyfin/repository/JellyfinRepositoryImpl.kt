@@ -71,34 +71,62 @@ class JellyfinRepositoryImpl(
 
     override suspend fun getEpisode(itemId: UUID): FindroidEpisode =
         withContext(Dispatchers.IO) {
-            jellyfinApi.libraryApi
-                .getItem(itemId, jellyfinApi.userId!!)
-                .content
-                .toFindroidEpisode(this@JellyfinRepositoryImpl, database)!!
+            getRemoteOrLocal(
+                remote = {
+                    jellyfinApi.libraryApi
+                        .getItem(itemId, jellyfinApi.userId!!)
+                        .content
+                        .toFindroidEpisode(this@JellyfinRepositoryImpl, database)
+                },
+                local = {
+                    database.getEpisode(itemId)?.toFindroidEpisode(database, jellyfinApi.userId!!)
+                },
+            )
         }
 
     override suspend fun getMovie(itemId: UUID): FindroidMovie =
         withContext(Dispatchers.IO) {
-            jellyfinApi.libraryApi
-                .getItem(itemId, jellyfinApi.userId!!)
-                .content
-                .toFindroidMovie(this@JellyfinRepositoryImpl, database)
+            getRemoteOrLocal(
+                remote = {
+                    jellyfinApi.libraryApi
+                        .getItem(itemId, jellyfinApi.userId!!)
+                        .content
+                        .toFindroidMovie(this@JellyfinRepositoryImpl, database)
+                },
+                local = {
+                    database.getMovie(itemId)?.toFindroidMovie(database, jellyfinApi.userId!!)
+                },
+            )
         }
 
     override suspend fun getShow(itemId: UUID): FindroidShow =
         withContext(Dispatchers.IO) {
-            jellyfinApi.libraryApi
-                .getItem(itemId, jellyfinApi.userId!!)
-                .content
-                .toFindroidShow(this@JellyfinRepositoryImpl)
+            getRemoteOrLocal(
+                remote = {
+                    jellyfinApi.libraryApi
+                        .getItem(itemId, jellyfinApi.userId!!)
+                        .content
+                        .toFindroidShow(this@JellyfinRepositoryImpl)
+                },
+                local = {
+                    database.getShow(itemId)?.toFindroidShow(database, jellyfinApi.userId!!)
+                },
+            )
         }
 
     override suspend fun getSeason(itemId: UUID): FindroidSeason =
         withContext(Dispatchers.IO) {
-            jellyfinApi.libraryApi
-                .getItem(itemId, jellyfinApi.userId!!)
-                .content
-                .toFindroidSeason(this@JellyfinRepositoryImpl)
+            getRemoteOrLocal(
+                remote = {
+                    jellyfinApi.libraryApi
+                        .getItem(itemId, jellyfinApi.userId!!)
+                        .content
+                        .toFindroidSeason(this@JellyfinRepositoryImpl)
+                },
+                local = {
+                    database.getSeason(itemId)?.toFindroidSeason(database, jellyfinApi.userId!!)
+                },
+            )
         }
 
     override suspend fun getLibraries(): List<FindroidCollection> =
@@ -250,9 +278,20 @@ class JellyfinRepositoryImpl(
     override suspend fun getSeasons(seriesId: UUID, offline: Boolean): List<FindroidSeason> =
         withContext(Dispatchers.IO) {
             if (!offline) {
-                jellyfinApi.showApi.getSeasons(seriesId, jellyfinApi.userId!!).content.items.map {
-                    it.toFindroidSeason(this@JellyfinRepositoryImpl)
-                }
+                getRemoteOrLocalList(
+                    remote = {
+                        jellyfinApi.showApi
+                            .getSeasons(seriesId, jellyfinApi.userId!!)
+                            .content
+                            .items
+                            .map { it.toFindroidSeason(this@JellyfinRepositoryImpl) }
+                    },
+                    local = {
+                        database.getSeasonsByShowId(seriesId).map {
+                            it.toFindroidSeason(database, jellyfinApi.userId!!)
+                        }
+                    },
+                )
             } else {
                 database.getSeasonsByShowId(seriesId).map {
                     it.toFindroidSeason(database, jellyfinApi.userId!!)
@@ -262,16 +301,21 @@ class JellyfinRepositoryImpl(
 
     override suspend fun getNextUp(seriesId: UUID?): List<FindroidEpisode> =
         withContext(Dispatchers.IO) {
-            jellyfinApi.showApi
-                .getNextUp(
-                    jellyfinApi.userId!!,
-                    limit = 24,
-                    seriesId = seriesId,
-                    enableResumable = false,
-                )
-                .content
-                .items
-                .mapNotNull { it.toFindroidEpisode(this@JellyfinRepositoryImpl) }
+            getRemoteOrLocalList(
+                remote = {
+                    jellyfinApi.showApi
+                        .getNextUp(
+                            jellyfinApi.userId!!,
+                            limit = 24,
+                            seriesId = seriesId,
+                            enableResumable = false,
+                        )
+                        .content
+                        .items
+                        .mapNotNull { it.toFindroidEpisode(this@JellyfinRepositoryImpl) }
+                },
+                local = { getLocalNextUp(seriesId) },
+            )
         }
 
     override suspend fun getEpisodes(
@@ -284,18 +328,29 @@ class JellyfinRepositoryImpl(
     ): List<FindroidEpisode> =
         withContext(Dispatchers.IO) {
             if (!offline) {
-                jellyfinApi.showApi
-                    .getEpisodes(
-                        seriesId,
-                        jellyfinApi.userId!!,
-                        seasonId = seasonId,
-                        fields = fields,
-                        startItemId = startItemId,
-                        limit = limit,
-                    )
-                    .content
-                    .items
-                    .mapNotNull { it.toFindroidEpisode(this@JellyfinRepositoryImpl, database) }
+                getRemoteOrLocalList(
+                    remote = {
+                        jellyfinApi.showApi
+                            .getEpisodes(
+                                seriesId,
+                                jellyfinApi.userId!!,
+                                seasonId = seasonId,
+                                fields = fields,
+                                startItemId = startItemId,
+                                limit = limit,
+                            )
+                            .content
+                            .items
+                            .mapNotNull {
+                                it.toFindroidEpisode(this@JellyfinRepositoryImpl, database)
+                            }
+                    },
+                    local = {
+                        database.getEpisodesBySeasonId(seasonId).map {
+                            it.toFindroidEpisode(database, jellyfinApi.userId!!)
+                        }
+                    },
+                )
             } else {
                 database.getEpisodesBySeasonId(seasonId).map {
                     it.toFindroidEpisode(database, jellyfinApi.userId!!)
@@ -306,35 +361,52 @@ class JellyfinRepositoryImpl(
     override suspend fun getMediaSources(itemId: UUID, includePath: Boolean): List<FindroidSource> =
         withContext(Dispatchers.IO) {
             val sources = mutableListOf<FindroidSource>()
-            sources.addAll(
-                jellyfinApi.mediaInfoApi
-                    .getPostedPlaybackInfo(
-                        itemId,
-                        PlaybackInfoDto(
-                            userId = jellyfinApi.userId!!,
-                            deviceProfile =
-                                DeviceProfile(
-                                    name = "Direct play all",
-                                    maxStaticBitrate = 1_000_000_000,
-                                    maxStreamingBitrate = 1_000_000_000,
-                                    codecProfiles = emptyList(),
-                                    containerProfiles = emptyList(),
-                                    directPlayProfiles = emptyList(),
-                                    transcodingProfiles = emptyList(),
-                                    subtitleProfiles =
-                                        listOf(
-                                            SubtitleProfile("srt", SubtitleDeliveryMethod.EXTERNAL),
-                                            SubtitleProfile("ass", SubtitleDeliveryMethod.EXTERNAL),
-                                        ),
-                                ),
-                            maxStreamingBitrate = 1_000_000_000,
-                        ),
-                    )
-                    .content
-                    .mediaSources
-                    .map { it.toFindroidSource(this@JellyfinRepositoryImpl, itemId, includePath) },
-            )
+            var remoteError: Exception? = null
+            try {
+                sources.addAll(
+                    jellyfinApi.mediaInfoApi
+                        .getPostedPlaybackInfo(
+                            itemId,
+                            PlaybackInfoDto(
+                                userId = jellyfinApi.userId!!,
+                                deviceProfile =
+                                    DeviceProfile(
+                                        name = "Direct play all",
+                                        maxStaticBitrate = 1_000_000_000,
+                                        maxStreamingBitrate = 1_000_000_000,
+                                        codecProfiles = emptyList(),
+                                        containerProfiles = emptyList(),
+                                        directPlayProfiles = emptyList(),
+                                        transcodingProfiles = emptyList(),
+                                        subtitleProfiles =
+                                            listOf(
+                                                SubtitleProfile(
+                                                    "srt",
+                                                    SubtitleDeliveryMethod.EXTERNAL,
+                                                ),
+                                                SubtitleProfile(
+                                                    "ass",
+                                                    SubtitleDeliveryMethod.EXTERNAL,
+                                                ),
+                                            ),
+                                    ),
+                                maxStreamingBitrate = 1_000_000_000,
+                            ),
+                        )
+                        .content
+                        .mediaSources
+                        .map {
+                            it.toFindroidSource(this@JellyfinRepositoryImpl, itemId, includePath)
+                        },
+                )
+            } catch (e: Exception) {
+                remoteError = e
+                Timber.e(e)
+            }
             sources.addAll(database.getSources(itemId).map { it.toFindroidSource(database) })
+            if (sources.isEmpty() && remoteError != null) {
+                throw remoteError
+            }
             sources
         }
 
@@ -574,5 +646,31 @@ class JellyfinRepositoryImpl(
 
     override fun getUserId(): UUID {
         return jellyfinApi.userId!!
+    }
+
+    private suspend fun getLocalNextUp(seriesId: UUID?): List<FindroidEpisode> {
+        val result = mutableListOf<FindroidEpisode>()
+        val serverId = appPreferences.getValue(appPreferences.currentServer)
+        val shows =
+            if (serverId != null) {
+                database.getShowsByServerId(serverId)
+            } else {
+                database.getShows()
+            }
+        shows
+            .filter { seriesId == null || it.id == seriesId }
+            .forEach { show ->
+                val episodes =
+                    database.getEpisodesByShowId(show.id).map {
+                        it.toFindroidEpisode(database, jellyfinApi.userId!!)
+                    }
+                val indexOfLastPlayed = episodes.indexOfLast { it.played }
+                if (indexOfLastPlayed == -1) {
+                    episodes.firstOrNull()?.let { result.add(it) }
+                } else {
+                    episodes.getOrNull(indexOfLastPlayed + 1)?.let { result.add(it) }
+                }
+            }
+        return result.filter { it.playbackPositionTicks == 0L }
     }
 }
