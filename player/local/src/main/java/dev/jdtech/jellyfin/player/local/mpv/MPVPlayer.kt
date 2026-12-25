@@ -1408,9 +1408,19 @@ private constructor(
      * @param surfaceView The surface view.
      */
     override fun setVideoSurfaceView(surfaceView: SurfaceView?) {
-        currentSurfaceView?.holder?.removeCallback(surfaceHolder)
+        if (surfaceView === currentSurfaceView) return
+        currentSurfaceView?.let { clearVideoSurfaceView(it) }
         currentSurfaceView = surfaceView
-        surfaceView?.holder?.addCallback(surfaceHolder)
+        surfaceView?.holder?.let { holder ->
+            holder.addCallback(surfaceHolder)
+            if (holder.surface.isValid) {
+                surfaceHolder.surfaceCreated(holder)
+                val frame = holder.surfaceFrame
+                if (!frame.isEmpty) {
+                    surfaceHolder.surfaceChanged(holder, 0, frame.width(), frame.height())
+                }
+            }
+        }
     }
 
     /**
@@ -1420,9 +1430,10 @@ private constructor(
      * @param surfaceView The texture view to clear.
      */
     override fun clearVideoSurfaceView(surfaceView: SurfaceView?) {
-        if (surfaceView === currentSurfaceView) {
-            surfaceView?.holder?.removeCallback(surfaceHolder)
+        if (surfaceView != null && surfaceView === currentSurfaceView) {
+            surfaceView.holder.removeCallback(surfaceHolder)
             currentSurfaceView = null
+            surfaceHolder.surfaceDestroyed(surfaceView.holder)
         }
     }
 
