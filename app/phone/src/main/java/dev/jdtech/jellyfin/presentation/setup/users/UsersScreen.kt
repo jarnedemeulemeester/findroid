@@ -129,7 +129,8 @@ private fun UsersScreenLayout(
                     items(state.users) { user ->
                         UserItem(
                             name = user.name,
-                            imageUrl = state.serverBaseUrl?.let { "$it/UserImage?userId=${user.id}" },
+                            imageUrl =
+                                state.serverBaseUrl?.let { "$it/UserImage?userId=${user.id}" },
                             modifier = Modifier.fillMaxWidth(),
                             onClick = { onAction(UsersAction.OnUserClick(userId = user.id)) },
                             onLongClick = {
@@ -141,7 +142,8 @@ private fun UsersScreenLayout(
                     items(state.publicUsers) { user ->
                         UserItem(
                             name = user.name,
-                            imageUrl = state.serverBaseUrl?.let { "$it/UserImage?userId=${user.id}" },
+                            imageUrl =
+                                state.serverBaseUrl?.let { "$it/UserImage?userId=${user.id}" },
                             modifier = Modifier.fillMaxWidth().alpha(0.7f),
                             onClick = {
                                 onAction(UsersAction.OnPublicUserClick(username = user.name))
