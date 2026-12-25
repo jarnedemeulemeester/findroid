@@ -4,6 +4,12 @@ import android.os.Parcelable
 import java.util.UUID
 import kotlinx.parcelize.Parcelize
 
+enum class PlayerPlayMethod {
+    DIRECT_PLAY,
+    DIRECT_STREAM,
+    TRANSCODE,
+}
+
 @Parcelize
 data class PlayerItem(
     val name: String,
@@ -17,4 +23,8 @@ data class PlayerItem(
     val externalSubtitles: List<ExternalSubtitle> = emptyList(),
     val chapters: List<PlayerChapter> = emptyList(),
     val trickplayInfo: TrickplayInfo? = null,
+    val playMethod: PlayerPlayMethod = PlayerPlayMethod.DIRECT_PLAY,
+    val playSessionId: String? = null,
+    val sourceBitrate: Int? = null,
+    val sourceHeight: Int? = null,
 ) : Parcelable
