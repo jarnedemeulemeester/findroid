@@ -7,13 +7,18 @@ import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.recalculateWindowInsets
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +29,9 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -35,9 +43,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.jdtech.jellyfin.core.R as CoreR
+import dev.jdtech.jellyfin.presentation.settings.components.QuickConnectAuthorizeDialog
 import dev.jdtech.jellyfin.presentation.settings.components.SettingsGroupCard
 import dev.jdtech.jellyfin.presentation.theme.FindroidTheme
 import dev.jdtech.jellyfin.presentation.theme.spacings
+import dev.jdtech.jellyfin.presentation.utils.LocalOfflineMode
 import dev.jdtech.jellyfin.presentation.utils.plus
 import dev.jdtech.jellyfin.settings.R as SettingsR
 import dev.jdtech.jellyfin.settings.presentation.enums.DeviceType
@@ -61,10 +71,13 @@ fun SettingsScreen(
     navigateToAbout: () -> Unit,
     navigateBack: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
+    quickConnectViewModel: QuickConnectAuthorizeViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
 
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val quickConnectState by quickConnectViewModel.state.collectAsStateWithLifecycle()
+    var showQuickConnectDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(true) { viewModel.loadPreferences(indexes, DeviceType.PHONE) }
 
@@ -119,9 +132,17 @@ fun SettingsScreen(
         }
     }
 
+    val isOfflineMode = LocalOfflineMode.current
+
     SettingsScreenLayout(
         title = indexes.last(),
         state = state,
+        showQuickConnectAction =
+            indexes.lastOrNull() == SettingsR.string.title_settings && !isOfflineMode,
+        onQuickConnectClick = {
+            quickConnectViewModel.reset()
+            showQuickConnectDialog = true
+        },
         onAction = { action ->
             when (action) {
                 is SettingsAction.OnBackClick -> navigateBack()
@@ -132,6 +153,29 @@ fun SettingsScreen(
             }
         },
     )
+
+    if (showQuickConnectDialog) {
+        val resultMessage =
+            when (quickConnectState.authorized) {
+                true -> stringResource(CoreR.string.quick_connect_authorize_success)
+                false ->
+                    stringResource(
+                        quickConnectState.errorMessageRes
+                            ?: CoreR.string.quick_connect_authorize_failed,
+                    )
+                null -> null
+            }
+        QuickConnectAuthorizeDialog(
+            isLoading = quickConnectState.isLoading,
+            resultMessage = resultMessage,
+            isError = quickConnectState.authorized == false,
+            onAuthorize = { code -> quickConnectViewModel.authorize(code) },
+            onDismissRequest = {
+                showQuickConnectDialog = false
+                quickConnectViewModel.reset()
+            },
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -139,6 +183,8 @@ fun SettingsScreen(
 private fun SettingsScreenLayout(
     @StringRes title: Int,
     state: SettingsState,
+    showQuickConnectAction: Boolean = false,
+    onQuickConnectClick: () -> Unit = {},
     onAction: (SettingsAction) -> Unit,
 ) {
     val contentPadding = PaddingValues(all = MaterialTheme.spacings.default)
@@ -159,6 +205,23 @@ private fun SettingsScreenLayout(
                             painter = painterResource(CoreR.drawable.ic_arrow_left),
                             contentDescription = null,
                         )
+                    }
+                },
+                actions = {
+                    if (showQuickConnectAction) {
+                        FilledTonalButton(
+                            onClick = onQuickConnectClick,
+                            modifier = Modifier.padding(end = 8.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(CoreR.drawable.ic_smartphone),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(text = stringResource(CoreR.string.quick_connect))
+                        }
                     }
                 },
                 scrollBehavior = scrollBehavior,

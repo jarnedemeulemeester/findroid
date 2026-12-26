@@ -212,6 +212,12 @@ class JellyfinRepositoryOfflineImpl(
         TODO("Not yet implemented")
     }
 
+    override suspend fun authorizeQuickConnect(code: String): Boolean {
+        return false
+    }
+
+    override suspend fun getCurrentUserPrimaryImageTag(): String? = null
+
     override suspend fun getSegments(itemId: UUID): List<FindroidSegment> =
         withContext(Dispatchers.IO) { database.getSegments(itemId).map { it.toFindroidSegment() } }
 
