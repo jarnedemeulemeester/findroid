@@ -104,6 +104,7 @@ class AppPreferences @Inject constructor(val sharedPreferences: SharedPreference
 
     // Offline mode
     val offlineMode = Preference("pref_offline_mode", false)
+    val cachedUserImageUrl = Preference<String?>("pref_cached_user_image_url", null)
 
     // Permissions
     val localNetworkPermissionDecided = Preference("pref_permission_local_network_decided", false)

@@ -54,6 +54,13 @@ constructor(
                 loadSection { loadResumeItems() }
                 loadSection { loadNextUpItems() }
                 loadSection { loadViews() }
+                if (
+                    _state.value.error == null &&
+                        !appPreferences.getValue(appPreferences.offlineMode) &&
+                        _state.value.userImageUrl == null
+                ) {
+                    appPreferences.setValue(appPreferences.cachedUserImageUrl, null)
+                }
             } catch (e: Exception) {
                 _state.emit(_state.value.copy(error = e))
             }
@@ -73,14 +80,21 @@ constructor(
         val server = database.getServer(serverId)
         if (server != null) {
             val baseUrl = repository.getBaseUrl().trimEnd('/')
-            val imageTag =
-                if (baseUrl.isNotBlank()) repository.getCurrentUserPrimaryImageTag() else null
             val userImageUrl =
                 server.currentUserId?.let { userId ->
-                    if (baseUrl.isNotBlank() && !imageTag.isNullOrBlank()) {
-                        "$baseUrl/UserImage?userId=$userId&tag=$imageTag"
+                    if (baseUrl.isNotBlank()) {
+                        val imageTag = repository.getCurrentUserPrimaryImageTag()
+                        if (!imageTag.isNullOrBlank()) {
+                            val url = "$baseUrl/UserImage?userId=$userId&tag=$imageTag"
+                            appPreferences.setValue(appPreferences.cachedUserImageUrl, url)
+                            url
+                        } else {
+                            null
+                        }
                     } else {
-                        null
+                        appPreferences.getValue(appPreferences.cachedUserImageUrl)?.takeIf {
+                            it.contains("userId=$userId")
+                        }
                     }
                 }
             _state.emit(_state.value.copy(server = server, userImageUrl = userImageUrl))
