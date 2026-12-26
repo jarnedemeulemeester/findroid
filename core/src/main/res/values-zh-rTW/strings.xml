@@ -109,4 +109,20 @@
     <string name="download_downloading">下載中…</string>
     <string name="download_failed">下載失敗</string>
     <string name="discard">放棄</string>
+    <string name="delete_from_server">從伺服器刪除</string>
+    <string name="delete_from_server_title">從伺服器刪除？</string>
+    <string name="delete_from_server_message">確定要從伺服器永久刪除「%1$s」嗎？媒體檔案會從磁碟移除，且無法復原。</string>
+    <string name="delete_from_server_success">已從伺服器刪除</string>
+    <string name="delete_from_server_failed">從伺服器刪除失敗</string>
+    <string name="delete_episodes">刪除劇集</string>
+    <string name="delete_episodes_title">選擇要刪除的劇集</string>
+    <string name="delete_episodes_selected">已選 %1$d 集</string>
+    <string name="delete_episodes_confirm">刪除（%1$d）</string>
+    <string name="delete_episodes_success">已刪除 %1$d 集</string>
+    <string name="delete_episodes_partial">已刪除 %1$d/%2$d 集</string>
+    <string name="delete_episodes_failed">刪除劇集失敗</string>
+    <string name="episodes_load_failed">載入劇集失敗</string>
+    <string name="select_all">全選</string>
+    <string name="deselect_all">取消全選</string>
+    <string name="no_episodes">沒有劇集</string>
 </resources>

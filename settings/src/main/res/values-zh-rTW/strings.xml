@@ -112,4 +112,6 @@
     <string name="discard_changes_dialog_text">你有未儲存的變更。</string>
     <string name="discard_changes_dialog_title">放棄變更？</string>
     <string name="edit_file_title">編輯 %1$s</string>
+    <string name="settings_auto_select_fastest_address">優先使用最快的伺服器位址</string>
+    <string name="settings_auto_select_fastest_address_summary">啟動時測試目前伺服器所有位址的延遲，自動切換到最快的一個。重新啟動應用程式後生效。</string>
 </resources>
