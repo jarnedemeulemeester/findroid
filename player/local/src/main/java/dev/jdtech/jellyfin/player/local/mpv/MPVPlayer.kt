@@ -58,6 +58,7 @@ private constructor(
     videoOutput: String,
     audioOutput: String,
     hwDec: String,
+    private val authorization: (String) -> String?,
 ) : BasePlayer(), MPVLib.EventObserver, AudioManager.OnAudioFocusChangeListener {
     private val mpvLib: MPVLib
 
@@ -125,9 +126,10 @@ private constructor(
         videoOutput = builder.videoOutput,
         audioOutput = builder.audioOutput,
         hwDec = builder.hwDec,
+        authorization = builder.authorization,
     )
 
-    class Builder(val context: Context) {
+    class Builder(val context: Context, val authorization: (String) -> String?) {
         var audioAttributes: AudioAttributes = AudioAttributes.DEFAULT
             private set
 
@@ -813,6 +815,7 @@ private constructor(
                     "${mediaItem.localConfiguration?.uri}",
                     "insert-at",
                     index.toString(),
+                    playbackOptions(mediaItem),
                 ),
             )
         }
@@ -907,6 +910,16 @@ private constructor(
         initialCommands.clear()
     }
 
+    private fun playbackOptions(item: MediaItem): String {
+        val source = item.localConfiguration ?: return ""
+        val auth = authorization(source.uri.toString()) ?: return ""
+
+        // mpv's %length% quoting preserves the commas in the MediaBrowser header.
+        val header = "Authorization: $auth"
+        return "curl-enabled=yes,access-references=no," +
+            "http-header-fields-append=%${header.toByteArray().size}%$header"
+    }
+
     /** Prepares the player. */
     override fun prepare() {
         internalMediaItems.forEachIndexed { index, mediaItem ->
@@ -915,6 +928,8 @@ private constructor(
                     "loadfile",
                     "${mediaItem.localConfiguration?.uri}",
                     if (index == 0) "replace" else "append",
+                    "-1",
+                    playbackOptions(mediaItem),
                 ),
             )
         }
