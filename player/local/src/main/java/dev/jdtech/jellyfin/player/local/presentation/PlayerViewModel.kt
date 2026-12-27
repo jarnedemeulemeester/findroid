@@ -13,10 +13,15 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.jdtech.jellyfin.api.JellyfinApi
 import dev.jdtech.jellyfin.models.FindroidSegment
 import dev.jdtech.jellyfin.models.FindroidSegmentType
 import dev.jdtech.jellyfin.player.core.domain.models.PlayerChapter
@@ -42,14 +47,37 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jellyfin.sdk.api.client.ApiClient
+import org.jellyfin.sdk.api.client.util.AuthorizationHeaderBuilder
 import org.jellyfin.sdk.model.api.BaseItemKind
 import timber.log.Timber
+
+// Both players open SDK-generated URLs themselves, outside the authenticated API client.
+private fun ApiClient.playbackAuthorization(url: String): String? {
+    val token = accessToken?.takeIf { it.isNotBlank() } ?: return null
+    if (baseUrl == null || !url.startsWith(createUrl("/Videos/"))) return null
+
+    return AuthorizationHeaderBuilder.buildHeader(
+        clientInfo.name,
+        clientInfo.version,
+        deviceInfo.id,
+        deviceInfo.name,
+        token,
+    )
+}
+
+private fun ApiClient.authorizePlayback(request: DataSpec): DataSpec {
+    if (request.httpRequestHeaders.keys.any { it.equals("Authorization", true) }) return request
+    val header = playbackAuthorization(request.uri.toString()) ?: return request
+    return request.withAdditionalHeaders(mapOf("Authorization" to header))
+}
 
 @HiltViewModel
 class PlayerViewModel
 @Inject
 constructor(
     private val application: Application,
+    jellyfinApi: JellyfinApi,
     private val playlistManager: PlaylistManager,
     private val repository: JellyfinRepository,
     private val appPreferences: AppPreferences,
@@ -141,7 +169,13 @@ constructor(
                             .setExtensionRendererMode(
                                 DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON,
                             )
+                    val dataSource =
+                        ResolvingDataSource.Factory(
+                            DefaultDataSource.Factory(application),
+                            jellyfinApi.api::authorizePlayback,
+                        )
                     ExoPlayer.Builder(application, renderersFactory)
+                        .setMediaSourceFactory(DefaultMediaSourceFactory(dataSource))
                         .setAudioAttributes(audioAttributes, true)
                         .setTrackSelector(trackSelector)
                         .setSeekBackIncrementMs(
@@ -154,7 +188,7 @@ constructor(
                         .build()
                 }
                 "mpv" -> {
-                    MPVPlayer.Builder(application)
+                    MPVPlayer.Builder(application, jellyfinApi.api::playbackAuthorization)
                         .setAudioAttributes(audioAttributes, true)
                         .setTrackSelectionParameters(trackSelector.parameters)
                         .setSeekBackIncrementMs(
