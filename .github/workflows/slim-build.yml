@@ -1,0 +1,50 @@
+name: Slim build
+
+on:
+  push:
+    branches:
+      - slim
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build libre release APKs
+        run: |
+          ./gradlew assembleLibreRelease
+          ls -la app/phone/build/outputs/apk/libre/release/
+
+      - name: Generate signing keystore
+        run: |
+          keytool -genkeypair -v -keystore slim.keystore -alias slim \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass android -keypass android \
+            -dname "CN=slim, OU=slim, O=slim, L=slim, ST=slim, C=CN"
+
+      - name: Align and sign APKs
+        run: |
+          BT="$ANDROID_HOME/build-tools/37.0.0"
+          mkdir -p signed
+          find app/phone/build/outputs/apk/libre/release -name "*.apk" | while read apk; do
+            name=$(basename "$apk" | sed 's/-unsigned//')
+            "$BT/zipalign" -f 4 "$apk" "signed/$name"
+            "$BT/apksigner" sign --ks slim.keystore --ks-pass pass:android --key-pass pass:android "signed/$name"
+            "$BT/apksigner" verify "signed/$name"
+          done
+          ls -la signed/
+
+      - name: Upload signed APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: slim-release-apks
+          path: signed/*.apk
