@@ -30,9 +30,10 @@ object SlimSeekOverlay {
         attachedActivity = WeakReference(activity)
         val view = activity.findViewById<View>(R.id.progress_scrubber_layout) ?: return
         scrubber = view
-        controls = activity.findViewById<View>(R.id.player_controls)?.also {
-            stockControlsBackground = it.background
-        }
+        controls =
+            activity.findViewById<View>(R.id.player_controls)?.also {
+                stockControlsBackground = it.background
+            }
         applyControlsScrim(activity)
         view.viewTreeObserver.addOnGlobalLayoutListener {
             if (!isEnabled(activity)) return@addOnGlobalLayoutListener
